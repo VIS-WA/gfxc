@@ -1,0 +1,128 @@
+# Energy profile: Renesas RA8P1 (R7KA8P1KFLCAC) on EK-RA8P1 v1 - Cortex-M85 (CPU0) + M33 (CPU1), D/AVE 2D (DRW).
+# NOTHING HERE IS MEASURED: every value is a datasheet number or an estimate built
+# from datasheet numbers. Board-measured profiles exist since (JS320 across R3):
+# ra8p1_measured.yaml (96 MHz) and ra8p1_c1000_i250_measured.yaml (1 GHz / 250 MHz); the cost model reads them over
+# this file (gfxc.codegen.cost.CostModel.load), so the values below are only the fallback and the datasheet record.
+# Measured vs these estimates at 96 MHz: CPU WFI 94.5 mW (est. 69.3), busy 109.7 mW (est. 89), DRW idle 1.34 mW.
+#
+# Sources:
+#   DS = RA8P1 Datasheet R01DS0439EJ0130 Rev.1.30 (Feb 27, 2026), ra8p1_datasheet.pdf
+#   UM = RA8P1 User's Manual R01UH1064EJ0130 Rev.1.30, r01uh1064ej0130-ra8p1.pdf
+#   ("p" = printed page number)
+# All DS currents are Typ (25 C nominal), all output pins unloaded, DCDC mode unless stated.
+# DCDC-mode power (DS p59 Note 6): P = VCC x ICC + VCC_DCDC x ICC_DCDC; VCC_DCDC = 3.3 V in the tables.
+# IDD is the internal core rail (VCL): 0.95 V typ at VSCR_1, 0.925 V at VSCR_2 with DCDC (DS p45).
+# tag: datasheet = a tabulated DS value at the stated condition
+#      estimated = extrapolated / combined from DS values (formula given); low confidence
+#      assumption  = no source
+
+board: ra8p1
+rail: {name: VCC_DCDC, volts: 3.3, tag: datasheet, source: "DS p59 Table 2.8 test condition; Note 6 power formula"}
+vcc_assumed_volts: {value: 3.3, tag: assumption, note: "EK-RA8P1 VCC level not checked; used only for the small ICC term"}
+icc_to_power: {value: 1.282, unit: "W per A of IDD", tag: estimated,
+               formula: "3.3 V x ICC_DCDC/IDD; ICC_DCDC/IDD = 115/296 = 0.389 (DS p67 Table 2.20, 1 GHz), 72/188 = 0.383
+               (600 MHz), 13/33 = 0.394 (DS p72 Table 2.30 deep sleep), 21/55 = 0.382 (DS p70 Table 2.26 sleep)",
+               note: "converts a core IDD estimate into VCC_DCDC input power (includes typical DCDC efficiency)"}
+clocks:
+  f_cpu_hz: 96.0e6       # project primary config: CPUCLK = ICLK = 96 MHz
+  f_gpu_hz: 96.0e6       # DRW runs on ICLK
+  f_cpu_hz_max: 1.0e9
+  f_gpu_hz_max: 250.0e6  # ICLK max at VSCR_1
+
+# ---------------------------------------------------------------- planner BoardModel (estimates, 96 MHz)
+board_model:
+  p_cpu_active:
+    value: 89.0e-3
+    tag: estimated
+    formula: "IDD ~ 33 mA (CPU Deep Sleep floor, 1 GHz row, DS p72 Table 2.30) + 0.25 mA/MHz x 96 (CPUCLK0) + 0.13 mA/MHz
+              x 96 (ICLK) (slopes of DS p67 Table 2.20 Note 3) = 69.5 mA; x 1.282 W/A = 89 mW"
+    range: [73.7e-3, 117.3e-3]
+    range_note: "low = DS p67 Table 2.20 Note 3 formula as printed (0.25 f_CPU0 + 0.13 f_ICLK + 21 = 57.5 mA; its 21 mA
+                 intercept is below the 33 mA deep-sleep floor, so it underestimates at 96 MHz); high = CPU0 Sleep IDD
+                 55 mA (DS p70 Table 2.26, 1 GHz) + same slopes = 91.5 mA"
+    note: "Table 2.20 = maximum data processing (MVE), CPU1 Deep Sleep, peripheral clocks OFF; tabulated only at
+           600 MHz-1 GHz. Its test conditions do not state the Graphics-domain (DRW) power state."
+  p_cpu_wait:
+    value: 69.3e-3
+    tag: datasheet
+    note: "CPU0 Sleep, CPU1 Deep Sleep, ICC_DCDC 21 mA typ at VCC_DCDC 3.3 V, CPUCLK0 1 GHz VSCR_1 (other clocks /64 in
+           the test). Not tabulated at 96 MHz; the CPU-clock slope in sleep is small (max formula 0.004 mA/MHz), so used
+           as the 96 MHz estimate. 600 MHz VSCR_2 row: 16 mA = 52.8 mW."
+    source: "DS p70 Table 2.26"
+  p_cpu_sleep:
+    value: 9.14e-3
+    tag: estimated
+    formula: "Software Standby SS2LP_0, SVSCR_1, SRAM+TCM retained: 3.3 V x 2.67 mA (ICC_DCDC) + 3.3 V x 0.10 mA (ICC)"
+    note: "lowest retained state SS2LP_1/SVSCR_5: 3.3 x (1.06 + 0.10) = 3.83 mW (SS2LP_1 with SVSCR_1 is forbidden, UM p480)"
+    source: "DS p74-75 Table 2.33"
+  p_gpu_busy: {value: null, tag: unknown,
+               note: "DS gives no DRW / Graphics-domain current. Coremark rows (DS p77-78) are with the 'NPU and Graphics
+               and ESWM power domain off'. Needs measurement."}
+  p_gpu_idle: {value: null, tag: unknown, note: "as p_gpu_busy; DRW can be module-stopped (MSTPCRC, UM p3753) and the
+               Graphics domain power-gated (PDCTRGD, UM p453/483)"}
+  gpu_wake_s: {value: null, tag: unknown, note: "Graphics power-domain on time not given in DS/UM text searched;
+               procedure: PDCTRGD.PDDE=0, poll PDCSF=0 & PDPGSF=0, then release MSTPCRC (UM p483)"}
+  gpu_gate_s: {value: null, tag: unknown}
+  gpu_wake_cost: {value: null, tag: unknown}
+  gpu_gate_cost: {value: null, tag: unknown}
+  p_mem_retain:
+    sram_tcm_all: {value: 0.76e-3, tag: estimated, formula: "3.3 V x (2.67 - 2.44) mA, SW Standby SS2LP_0 SVSCR_1,
+                   retained vs not retained", source: "DS p74 Table 2.33"}
+
+# ---------------------------------------------------------------- datasheet states (Typ, DCDC mode, VCC_DCDC = 3.3 V)
+states:
+  - {name: active_1ghz_mve_max_cpu1_dsleep_periph_off, icc_dcdc_a: 115.0e-3, idd_a: 296.0e-3, p_w: 0.3795,
+     tag: datasheet, cond: "CPUCLK0 1 GHz, CPUCLK1 250 MHz, VSCR_1", source: "DS p67 Table 2.20"}
+  - {name: active_800mhz_mve_max_cpu1_dsleep_periph_off, icc_dcdc_a: 95.0e-3, idd_a: 245.0e-3, p_w: 0.3135,
+     tag: datasheet, source: "DS p67 Table 2.20"}
+  - {name: active_600mhz_mve_max_cpu1_dsleep_periph_off, icc_dcdc_a: 72.0e-3, idd_a: 188.0e-3, p_w: 0.2376,
+     tag: datasheet, cond: "VSCR_2", source: "DS p67 Table 2.20"}
+  - {name: active_1ghz_mve_max_cpu1_dsleep_periph_on, icc_dcdc_a: 136.0e-3, idd_a: 349.0e-3, p_w: 0.4488,
+     tag: datasheet, source: "DS p64 Table 2.14"}
+  - {name: active_1ghz_max_condition_all, icc_dcdc_a: 205.0e-3, idd_a: 525.0e-3, icc_a: 3.85e-3, tag: datasheet,
+     cond: "MVE + peripherals, NPUCLK 500 MHz, CPU1 250 MHz", source: "DS p59 Table 2.8"}
+  - {name: coremark_1ghz_cache_on, idd_ua_per_mhz: 151, tag: datasheet,
+     cond: "CPU1 Deep Sleep, NPU/Graphics/ESWM domains off, peripheral clocks 15.6 MHz", source: "DS p77 Table 2.34"}
+  - {name: coremark_1ghz_from_itcm_cache_off, idd_ua_per_mhz: 143, tag: datasheet, source: "DS p77 Table 2.34"}
+  - {name: coremark_1ghz_from_sram_cache_off, idd_ua_per_mhz: 92, tag: datasheet, source: "DS p77 Table 2.34"}
+  - {name: coremark_600mhz_cache_on, idd_ua_per_mhz: 164, tag: datasheet, cond: "VSCR_2", source: "DS p77 Table 2.34"}
+  - {name: sleep_1ghz, icc_dcdc_a: 22.0e-3, idd_a: 57.0e-3, p_w: 72.6e-3, tag: datasheet,
+     cond: "CPU Sleep (both CPUs), other clocks /64", source: "DS p69 Table 2.24",
+     note: "DS Note 2 typ formula (0.02 f_CPU0 + 0.06 f_ICLK + 57) does not reproduce this row (gives 78-92 mA); not used"}
+  - {name: cpu0_sleep_cpu1_dsleep_1ghz, icc_dcdc_a: 21.0e-3, idd_a: 55.0e-3, p_w: 69.3e-3, tag: datasheet,
+     source: "DS p70 Table 2.26"}
+  - {name: cpu0_sleep_cpu1_dsleep_600mhz, icc_dcdc_a: 16.0e-3, idd_a: 41.0e-3, p_w: 52.8e-3, tag: datasheet,
+     cond: "VSCR_2", source: "DS p70 Table 2.26"}
+  - {name: cpu_deep_sleep_1ghz, icc_dcdc_a: 13.0e-3, idd_a: 33.0e-3, p_w: 42.9e-3, tag: datasheet,
+     cond: "CPU Deep Sleep, other clocks /64", source: "DS p72 Table 2.30"}
+  - {name: cpu_deep_sleep_600mhz, icc_dcdc_a: 11.0e-3, idd_a: 28.0e-3, p_w: 36.3e-3, tag: datasheet,
+     cond: "VSCR_2", source: "DS p72 Table 2.30"}
+  - {name: sw_standby_ss2lp0_svscr1_retained, icc_dcdc_a: 2.67e-3, icc_a: 0.10e-3, tag: datasheet, source: "DS p74 Table 2.33"}
+  - {name: sw_standby_ss2lp0_svscr1_not_retained, icc_dcdc_a: 2.44e-3, icc_a: 0.10e-3, tag: datasheet, source: "DS p74 Table 2.33"}
+  - {name: sw_standby_ss2lp0_svscr5_retained, icc_dcdc_a: 1.28e-3, tag: datasheet, source: "DS p74 Table 2.33"}
+  - {name: sw_standby_ss2lp1_svscr2_retained, icc_dcdc_a: 2.12e-3, tag: datasheet, source: "DS p75 Table 2.33"}
+  - {name: sw_standby_ss2lp1_svscr5_retained, icc_dcdc_a: 1.06e-3, tag: datasheet, source: "DS p75 Table 2.33"}
+  - {name: deep_sw_standby_1, icc_a: 10.04e-6, icc_dcdc_a: 0.16e-6, tag: datasheet, source: "DS p75 Table 2.33",
+     note: "SRAM/TCM retention in this mode not checked"}
+  - {name: deep_sw_standby_2, icc_a: 3.04e-6, icc_dcdc_a: 0.16e-6, tag: datasheet, source: "DS p76 Table 2.33"}
+  - {name: deep_sw_standby_3, icc_a: 2.78e-6, icc_dcdc_a: 0.16e-6, tag: datasheet, source: "DS p76 Table 2.33"}
+
+wake_latency:   # DS p119-121 Table 2.53, Typ / Max
+  - {name: cpu0_deep_sleep, typ_s: 6.14e-6, max_s: 9.45e-6, cond: "ICLK 250 MHz", tag: datasheet, source: "DS p119"}
+  - {name: cpu1_deep_sleep, typ_s: 7.71e-6, max_s: 15.66e-6, tag: datasheet, source: "DS p119"}
+  - {name: sw_standby_pll1p_mosc_fast_return_moscsokp1, typ_s: 135.0e-6, max_s: 197.0e-6, tag: datasheet, source: "DS p120"}
+  - {name: sw_standby_pll1p_mosc_moscsokp0, typ_s: 2.21e-3, max_s: 2.27e-3, tag: datasheet, source: "DS p120"}
+  - {name: sw_standby_pll1p_hoco, typ_s: 146.0e-6, max_s: 208.0e-6, tag: datasheet, source: "DS p120"}
+  - {name: deep_sw_standby_1_ssmode01, typ_s: 296.0e-6, max_s: 346.0e-6, tag: datasheet, source: "DS p121"}
+
+gpu_power_controls:
+  - "DRW is in the Graphics power domain with MIPI DSI/CSI, VIN, GLCDC; controlled by PDCTRGD (UM p483 Table 11.7)"
+  - "PDCTRGD reset value PDDE=1: Graphics domain is OFF after reset (UM p453)"
+  - "DRW module stop via MSTPCRC; DRW is module-stopped after reset (UM p3753, 63.12.2)"
+  - "Power gating needs MOCO running (MOCOCR.MCSTP=0) (UM p483)"
+
+caveats:
+  - "Datasheet Typ at 25 C; tables cover only CPUCLK0 600-1000 MHz. Every 96 MHz value is an extrapolation."
+  - "At 96 MHz the estimates say leakage dominates: CPU sleep ~69 mW vs active ~89 mW, so race-to-sleep into
+     Software Standby (9 mW) matters far more than on the Apollo4 (CPU active 3.87 mW vs deep sleep 45 uW)."
+  - "No DRW power numbers exist in DS/UM; p_gpu_* are null until measured."

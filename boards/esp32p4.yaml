@@ -1,0 +1,98 @@
+# gfxc board descriptor DRAFT: DFRobot FireBeetle 2 ESP32-P4 (DFR1172), Espressif PPA (SRM + BLEND) + 2D-DMA.
+# Leaf = {value, src, status}; status M measured | D documented | I inferred | U unknown (value null, see unknowns).
+# Exact mode only uses recipes whose needed fields are M; everything the profiler has not
+# established is D/I/U here, so exact mode cannot use any PPA recipe until the profiling suite has run
+# (gfxc/profile/ppa_gen.py and runtime/ppa/prof).
+# src: F-/E-/D- ids are keys of the authors' measurement notes; TRM = ESP32-P4 TRM pre-release v0.7 (page); IDF = local ESP-IDF v5.5 (file:line);
+# IDFm = espressif/esp-idf master @ad20ded6; ESPNN = espressif/esp-nn master.
+# Revision: the board is chip rev v1.3 (< 3.0). IDF gates GRAY8 in/out, RGB2GRAY weights, YUV422 and 32x32 SRM
+# macro blocks on rev >= 3.0 (P4 ECO5, IDFm esp_hal_ppa/esp32p4 ppa_ll.h); *_by_rev keys keep both sets.
+schema: gfxc-board/0
+board: esp32p4
+title: DFRobot FireBeetle 2 ESP32-P4 (rev v1.3) + PPA / 2D-DMA, draft, mostly unmeasured
+cpu:
+  core: {value: risc-v-pie, src: "IDF soc_caps.h:185 SOC_CPU_HAS_PIE; (128-bit PIE SIMD)", status: D}
+  clock_hz: {value: [360.0e6, 90.0e6], src: "(360/180/90/40/20 MHz measured; 96 MHz impossible); profile at 360 and 90", status: M}
+  nn_library: {value: esp-nn, src: "ESPNN (riscv_pie kernels for CONFIG_IDF_TARGET_ESP32P4)", status: D}
+engine:
+  name: {value: ppa, src: "TRM p.2255 (SRM + BLEND), p.829 (2D-DMA)", status: D}
+  rev: {value: 103, src: "esptool 'ESP32-P4 (revision v1.3)' on the board (board documentation, setup)", status: M}
+  clock_hz: {value: [180.0e6, 90.0e6], src: "SYS_CLK, paired with cpu.clock_hz (CPU 360 -> 180 MHz, CPU 90 -> 90 MHz; CPU 180 -> 180 MHz): TRM v0.7 11.2 (HP_SYS_CLKRST_PPA_SYS_CLK_EN 'bus clock of PPA (SYS_CLK clock domain)', 2D-DMA likewise), IDF v5.5 rtc_clk.c:213-221 dividers CPU/MEM/SYS 360/180/180, 180/180/180, 90/90/90; board (prof_clk, dividers read back): engine time of a fixed job equal at CPU 360 and 180, x2 at 90; 3.000 SYS cycles/px copy / lut / lerp, 1.001 fill, 10.17 per SRM 0.5 output px at every clock (L2MEM)", status: M}
+  engines_concurrent: {value: true, src: "SRM 1 TX + 1 RX, BLEND 2 TX + 1 RX (IDF ppa_blend.c:272-273); 2D-DMA 3 TX / 2 RX (IDF soc_caps.h:227-228)", status: I}
+  wait: {value: irq, src: "runtime/ppa/gfx_ppa.c GFX_PPA_WAIT_IRQ (default): submit starts the first op and returns; gfx_cl_wait_wfi masks interrupts and chains the remaining ops itself, sleeping in WFI until each op's 2D-DMA RX SUC_EOF interrupt is pending (ops that end while the CPU is busy are chained by the interrupt handler). Board (prof_clk): CPU in WFI for 96-99 % of the wait on 64x64+ copy, LUT, lerp and SRM ops, +40-60 CPU cycles per op over polling at 360 MHz, outputs equal to polling. GFX_PPA_WAIT_POLL keeps the old busy-poll (then use --engine-wait poll)", status: M}
+lanes:
+  per_pixel: {value: [4, 3], src: "ARGB8888 / RGB888 outputs on rev < 3 (IDF ppa_types.h); 1-byte GRAY8 only rev >= 3", status: D}
+  bits: {value: 8, src: "TRM p.2256 (internal ARGB8888)", status: D}
+  signed: {value: false, src: "TRM p.2256; signed only in the 2D-DMA CSC matrix", status: D}
+  alpha_shared: {value: true, src: "TRM p.2265: one alpha per pixel for R, G, B (no per-channel factor)", status: D}
+primitives:
+  P.copy: {value: true, src: "BLEND bypass (TRM p.2265); 2D-DMA M2M (TRM p.830, p.835)", status: D}
+  P.fill: {value: true, src: "(fill 64x64 ARGB8888 exact)", status: M}
+  P.resample: {value: true, src: "(SRM 0.5 measured); (k/16 bilinear)", status: M}
+  P.transform: {value: partial, src: "(rotate-90 CCW exact); diag run 1: rotate 0/90/180/270 x mirror none/x/y on RGB888 and ARGB8888 = CPU model and IDF driver, register path and IDF; 0/90/180/270 + mirror only, TRM p.2263", status: M}
+  P.blend: {value: partial, src: "(source-over only); diag run 1 (blend_sweep 11 alphas x 10 backgrounds x 256 foregrounds, second of two runs, stale 0): deterministic, no position dependence in constant images, |out - exact lerp| <= 1.51 LSB and NOT monotone in the foreground; no LERP_RULES candidate fits (position-dependent reading was the stale-config race)", status: M}
+  P.lut: {value: true, src: "(L8 + BG CLUT, 5 tables x all 256 inputs exact at 360 / 90 MHz); (two 256 x 32-bit CLUTs on L8/L4 BLEND inputs; register level on IDF v5.5)", status: M}
+  P.cconv: {value: partial, src: "YUV<->RGB fixed BT.601/709 (TRM p.2259-2260); RGB->GRAY8 rev >= 3 only (IDFm ppa_ll.h)", status: D}
+  P.rop: {value: partial, src: "(range colour key)", status: D}
+  P.raster: {value: false, src: "rectangle fill only", status: D}
+  P.dma2d: {value: true, src: "(signed 3x3 + offset CSC); no IDF API for custom matrices", status: D}
+caps:
+  blend.add: {value: false, src: "(no additive mode)", status: D}
+  blend.mul_const.rule: {value: false, src: "no constant multiply-accumulate; constant scale only as a lerp toward a zero layer (caps.blend.lerp.rule)", status: D}
+  blend.mul_tensor.rule: {value: false, src: "(no modulate)", status: D}
+  blend.complement: {value: false, src: "alpha invert only", status: D}
+  blend.satsub: {value: false, src: "no subtract", status: D}
+  blend.acc_bits: {value: 8, src: "TRM p.2256", status: D}
+  blend.lerp.rule: {value: ppa_srcover, src: "closed form (gfxc.rules.ppa_srcover): out = b + sign(f - b) m(|f - b|), m(x) = floor(256 a x / D) + (floor(2 a (256 - a) x / D) & 1), D = 65280 + a (= 65536 Aout with Ab = 255/256, Af = a/256), a = 255 -> f; equals the measured out[a][b][f] table (prof_diag3 phase B, a = 0..255, all b, f; lanes equal, position independent, same with an ARGB8888 foreground and in place) on all 16,777,216 entries and the 64x64 dumps (a = 77, 128) on 24,576 / 24,576 lanes; error vs the exact lerp up to 1.82 LSB, so blend recipes stay best-effort", status: M}
+  blend.alpha_scale.rule: {value: alpha_scale_shr8, src: "TRM Table 39.5-2; IDF ppa_types.h:77-85", status: D}
+  blend.out_formats_by_rev: {value: {rev_lt_300: [ARGB8888, RGB888, RGB565], rev_ge_300: [ARGB8888, RGB888, RGB565, YUV420, YUV422, GRAY8]}, src: "IDF ppa_types.h; IDFm ppa_ll.h CHIP_SUPPORT_MIN_REV >= 300", status: D}
+  lut.entries: {value: 256, src: "(all 256 indices exact)", status: M}
+  lut.entry_bits: {value: 32, src: "unpublished record", status: D}
+  lut.side: {value: input, src: "(L8/L4 BLEND inputs)", status: D}
+  lut.index_map: {value: identity, src: "(table[index] exact); TRM p.2257 (index = CLUT address)", status: M}
+  lut.out_bytes: {value: 2, src: "rev < 3 has no GRAY8 output; RGB565 output truncates ARGB8888 (0/8192 random entries off), so an entry with B[7:3] = T[4:0], G[4:2] = T[7:5] puts T in the low byte of each 2-byte pixel; the CPU unpacks every 2nd byte (runtime gfx_ppa_lut_unpack)", status: M}
+  resample.filters: {value: [bilinear], src: "unpublished record", status: D}
+  resample.rule: {value: box2_rnd, src: "SRM scale 0.5 64x64->32x32 RGB888 = (a+b+c+d+2)/4, 3 runs; diag run 1 register path 16x16 RGB888 4 patterns and 32x32 ARGB8888 (all 4 lanes incl. alpha) 0 mismatches", status: M}
+  resample.step: {value: "factor 8.4 fixed point, [1/16, 256), driver truncates", src: "; IDF ppa_srm.c:263-266", status: D}
+  resample.point_decimation_exact: {value: null, src: "integer decimation by SRM not measured (scale 0.5 averages)", status: U}
+  cconv.modes: {value: [], src: "rev v1.3: no RGB->GRAY8 (IDFm ppa_ll.h ppa_ll_set_rgb2gray_coeff aborts before ECO5)", status: D}
+  cconv.modes_by_rev: {value: {rev_ge_300: [gray_w_shr8, bt601_q8, luma_2_5_1_shr3, gray_85_86_85]}, src: "IDFm ppa.h ppa_set_rgb2gray_formula (weights sum 256)", status: D}
+  compare.kind: {value: [colorkey_range], src: "semantics; diag run 1 register path = IDF driver on 4 colour-key cases (0 mismatches)", status: M}
+  format.rgb565_read: {value: zero, src: "all 65536 RGB565 values via BLEND bypass -> RGB888 = (v5 << 3, v6 << 2) zero fill, 0 mismatches (bit replication: 65280)", status: M}
+limits:
+  max_w: {value: 16383, src: "TRM p.831-832 (14-bit); scaled output <= 8191", status: D}
+  max_h: {value: 16383, src: "TRM p.831-832", status: D}
+  align_bytes: {value: 128, src: "board documentation (bench: heap_caps_aligned_calloc(128) + size rounded to 128 for out buffers); IDF ppa_srm.c:178 cache-line check", status: M}
+  same_memory: {value: false, src: "IDF ppa_srm.c:176 (internal SRAM or PSRAM)", status: D}
+  scaler_in_out_differ: {value: true, src: "IDF PPA guide (SRM buffers must differ; blend may alias)", status: D}
+  engine_memories: {value: [l2mem, psram], src: "TRM p.908 (2D-DMA over AXI: HP L2MEM, external RAM); HP SPM not DMA-visible", status: D}
+  cache_maintenance: {value: driver, src: "IDF ppa_blend.c:243-257 (esp_cache_msync per op)", status: D}
+cost:
+  op_fixed_us.idf_driver: {value: [60, 140], src: "(fill 67, SRM 118-124, blend 139 us at 64x64, blocking driver calls, 360 MHz); includes engine time", status: M}
+  op_fixed_us.register_path: {value: null, src: "profiling spec sec. A (register-level path, polled)", status: U}
+  px_clk.default: {value: null, src: "profiling spec sec. A (slope per engine / format / memory)", status: U}
+  record_cpu_cycles: {value: null, src: "no lists: per-op CPU setup is part of op_fixed (profiling spec)", status: U}
+  cpu_kernels: {value: null, src: "profiling spec sec. C (ESP-NN PIE, CMSIS-NN portable C, plain C)", status: U}
+energy: # CPU 360 MHz / PPA 180 MHz, whole board at 5 V (PPK2 into VCC, USB off, C6 off); A-B-A deltas over the CPU-WFI floor 173.8 mW; planner values: gfxc/boards/energy/esp32p4[_90m]_measured.yaml
+  gpu_idle_mw: {value: 4.9, src: "(PPA + 2D-DMA clocks on, idle, CPU WFI; 2 reps 4.3 / 5.5 mW)", status: M}
+  gpu_busy_mw: {value: 22.7, src: "(lerp RGB888 256x128 L2MEM one-op lists, engine part above the CPU-WFI floor with the CPU share removed, PPA idle included)", status: M}
+  cpu_busy_mw: {value: 88.4, src: "(register-only busy loop over the WFI floor, 2 reps 88.38 / 88.46 mW)", status: M}
+memory:   # placeable memories (axis on this board: L2MEM vs PSRAM; HP SPM is CPU-only and tiny)
+  l2mem:
+    capacity_bytes: {value: 575440, src: "IDF memory.ld.in:18-27 with the default 128 KB L2 cache: sram_low 0x4FF00000-0x4FF2CBD0 (182,224 B) + sram_high 0x80000-0x20000 (393,216 B)", status: D}
+    reserved_bytes: {value: 182224, src: "the sram_low region (182,224 B, IDF memory.ld.in) holds the IDF / FreeRTOS statics and a static arena cannot span the two regions; bench largest free block at boot 384 KB = sram_high (blink image, board documentation)", status: I}
+  psram:
+    capacity_bytes: {value: 33554432, src: "; bench PSRAM free 33.55 MB (board documentation); 80 MHz in IDF v5.5 config", status: M}
+    reserved_bytes: {value: null, src: "not measured", status: U}
+  spm:
+    capacity_bytes: {value: 8192, src: "TRM p.905-906 (HP SPM 8 KB, CPU only, 2 cycles per access); IDF memory.ld.in:44", status: D}
+    reserved_bytes: {value: null, src: "not measured", status: U}
+unknowns:
+  - caps.resample.point_decimation_exact
+  - cost.op_fixed_us.register_path
+  - cost.px_clk.default
+  - cost.record_cpu_cycles
+  - cost.cpu_kernels
+  - memory.l2mem.reserved_bytes
+  - memory.psram.reserved_bytes
+  - memory.spm.reserved_bytes

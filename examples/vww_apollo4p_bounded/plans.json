@@ -1,0 +1,6115 @@
+{
+ "model": "e2e_vww_rgb_qvga",
+ "board": "apollo4p",
+ "quality": "bounded",
+ "batch": 1,
+ "prefix": "gfxc",
+ "notes": [
+  "pp_crop: gpu_copy (strided_slice.copy): crop 240x240x3 at (0, 40) as 1 GFX_RGBA8888 engine copies: a byte move, exact",
+  "pp_resize: gpu_resize (resize_bilinear.resample): bilinear 240x240 -> 96x96 with the NEMA filter (same sample positions as the reference's half-pixel centres, 4-bit weights w = f4 + (f4 >> 3), x then y; best-effort)",
+  "conv_2d_0: gamma 1 twin: combine u8sat x1, gen x1 -> u8sat x2, taps 98 -> 98",
+  "depthwise_conv_2d_1: gamma 1 twin: combine gen x2 -> s16 x1, gen x1, taps 31 -> 31",
+  "depthwise_conv_2d_3: gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+  "depthwise_conv_2d_5: gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+  "depthwise_conv_2d_7: gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+  "depthwise_conv_2d_9: gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+  "depthwise_conv_2d_11: gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+  "depthwise_conv_2d_13: gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+  "depthwise_conv_2d_15: gamma 1 twin not offered: combine gen x31, s16 x1 -> gen x31, s16 x1, taps 530 -> 530",
+  "depthwise_conv_2d_17: gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+  "depthwise_conv_2d_19: gamma 1 twin not offered: combine gen x32 -> gen x32, taps 508 -> 508",
+  "depthwise_conv_2d_21: gamma 1 twin: combine gen x32 -> gen x32, taps 519 -> 518",
+  "depthwise_conv_2d_23: gamma 1 twin: combine gen x32 -> gen x32, taps 537 -> 522",
+  "depthwise_conv_2d_25: gamma 1 twin: combine gen x64 -> gen x64, taps 1004 -> 1002",
+  "gpu_batched variants need an even batch >= 2 (two half-batch lists); none offered",
+  "costs: apollo4p_96m.yaml (measured); energy: apollo4p.yaml + apollo4p_measured.yaml",
+  "pack/combine: cost-table runtime section (measured cycles/word per pack path and combine mode)",
+  "gpu_wake_s = 4.35e-05 (apollo4p.yaml:gpu_wake_s)",
+  "gpu_gate_s = 3.3e-06 (apollo4p.yaml:gpu_gate_s)",
+  "p_mem_active[ssram] = lower 1 MB powered idle, CPU running CIFAR-10 CNN kernels, GPU off (0.657 mW, profiling busy-loop value 0.700 mW)",
+  "GPU powered idle with the CPU running 2.436 mW (profiling 2.169 + in situ 0.267) (+0.226 mW while ssram is powered; profiling); with the CPU in WFI p_gpu_idle 2.209 mW",
+  "per-variant p_cpu_active: measured kernel classes (cpu_class) for conv/pw/dw/fc and GPU pack+combine; memory copies by direction (memcpy_<from>_<to>); pooling/elementwise/LUT/softmax steps use the board busy-loop value (no class measured)",
+  "copy tcm->ssram: 0.551 cycles/B from the measured memcpy_tcm_ssram class (row ssram->ssram: 0.922)",
+  "copy tcm->ssram: p_cpu 8.447 mW incl. memory access (cpu_class memcpy_tcm_ssram)",
+  "copy ssram->tcm: 0.926 cycles/B from the measured memcpy_ssram_tcm class (row tcm->tcm: 0.547)",
+  "copy ssram->tcm: p_cpu 6.153 mW incl. memory access (cpu_class memcpy_ssram_tcm)",
+  "tcm: capacity 393216 B, reserved 10240 B (descriptor memory.tcm)",
+  "ssram: capacity 2097152 B, reserved 133120 B (descriptor memory.ssram)",
+  "ssram: 2 groups of 1048576 B; each group beyond the first 0.650 mW active, 28.7 uW retained",
+  "ssram per-step power: up 0.34 us + down 0.60 us, cache maintenance 2.09 + 1.73 us, 10.2 nJ per cycle (+10.5 nJ per further group), WFI -0.068 mW; restore 1.000 cycles/B (measured), 48.2 us per power-up of an engine plan; engine heap in tcm (21659 B fixed + lists)",
+  "per-step dispatch 6.3 us added to every variant's CPU time, plus the MRAM cold start 1227 + 0.602 x weight bytes cycles for CPU kernels with weights (cpu.cold_start)",
+  "GPU conv lists: energy per MAC blit above idle by plane size (gpu_conv_list) over p_gpu_idle_v4; LUT lists per pixel",
+  "CMSIS pointwise power by shape (cpu_pw_a2): measured shapes, else log2(ci) interpolation held at the measured ends",
+  "run_io: input copy 230400 B tcm -> tcm 1.3131 ms, output copy 2 B tcm -> tcm 0.0006 ms (charged every frame)",
+  "cost-model margin (F4, GFXC_MARGIN=kind): a plan whose gain over CPU-only rests on estimated costs (CPU kernels without their shape's row; engine pack / combine / conversion stages without their geometry's row) must gain more than the error of those parts, each at its own kind's leave-one-out error"
+ ],
+ "baseline": "cmsis-nn",
+ "reference_flavor": "tflm",
+ "cpu_baselines": {
+  "energy": {
+   "selected": "cmsis-nn",
+   "cmsis-nn": {
+    "latency_ms": 335.9565515894951,
+    "energy_uJ": 1774.2406168265702,
+    "avg_power_mW": 5.281160937127704,
+    "edp_uJms": 596067.7593190733,
+    "cpu_busy_ms": 335.9565515894951
+   },
+   "plain-c": {
+    "latency_ms": 1032.7968315519952,
+    "energy_uJ": 5244.300051769668,
+    "avg_power_mW": 5.077765434164821,
+    "edp_uJms": 5416296.477175676,
+    "cpu_busy_ms": 1032.7968315519952
+   },
+   "saving_pct": {
+    "cmsis-nn": 21.39614707008735,
+    "plain-c": 73.40690900013391
+   },
+   "plain_c_estimated_rows": 6
+  },
+  "cpu_free": {
+   "selected": "cmsis-nn",
+   "cmsis-nn": {
+    "latency_ms": 335.9565515894951,
+    "energy_uJ": 1774.2406168265702,
+    "avg_power_mW": 5.281160937127704,
+    "edp_uJms": 596067.7593190733,
+    "cpu_busy_ms": 335.9565515894951
+   },
+   "plain-c": {
+    "latency_ms": 1032.7968315519952,
+    "energy_uJ": 5244.300051769668,
+    "avg_power_mW": 5.077765434164821,
+    "edp_uJms": 5416296.477175676,
+    "cpu_busy_ms": 1032.7968315519952
+   },
+   "saving_pct": {
+    "cmsis-nn": 22.461517510434504,
+    "plain-c": 74.77765190900914
+   },
+   "plain_c_estimated_rows": 6
+  }
+ },
+ "planner": {
+  "cpu_free": {
+   "status": "best_found",
+   "topk_proven": false,
+   "bound": 0.22724504716948168,
+   "hit": "work_limit",
+   "candidates": 20,
+   "oracle_calls": 59,
+   "solves": 20,
+   "rejections": 22,
+   "work_limit": 20,
+   "time_limit_s": 3600.0,
+   "seeds": 21,
+   "seed_calls": 11,
+   "bound_space": "all variants",
+   "gap": 0.127643473574651,
+   "refine": {
+    "candidates": 7,
+    "tried": 5,
+    "swapped": [
+     "s4_depthwise_conv_2d:gpu_g1",
+     "s28_depthwise_conv_2d:gpu_g1(cpu)"
+    ],
+    "cpu_evals": 6
+   },
+   "chosen_seed": null,
+   "replay": {
+    "primary": 0.26049561192676873,
+    "s": 532.27,
+    "status": "best_found",
+    "objectives": [
+     "cpu_free"
+    ]
+   },
+   "archive": {
+    "size": 50,
+    "legal": 73,
+    "searched_primary": 0.28778186481544515,
+    "picked": 0.26049561192676873,
+    "changed": true
+   }
+  },
+  "energy": {
+   "status": "best_found",
+   "topk_proven": false,
+   "bound": 0.0013145057325836,
+   "hit": "work_limit",
+   "candidates": 20,
+   "oracle_calls": 52,
+   "solves": 22,
+   "rejections": 21,
+   "work_limit": 20,
+   "time_limit_s": 3600.0,
+   "seeds": 20,
+   "seed_calls": 10,
+   "bound_space": "all variants",
+   "gap": 0.057446234227010395,
+   "refine": {
+    "candidates": 2,
+    "tried": 2,
+    "swapped": [],
+    "cpu_evals": 4
+   },
+   "chosen_seed": null,
+   "replay": {
+    "primary": 0.0013946214850731322,
+    "s": 280.09,
+    "status": "best_found",
+    "objectives": [
+     "energy"
+    ]
+   },
+   "archive": {
+    "size": 50,
+    "legal": 25,
+    "searched_primary": 0.0013946214850731322,
+    "picked": 0.0013946214850731322,
+    "changed": false
+   }
+  }
+ },
+ "steps": [
+  {
+   "index": 0,
+   "op": "STRIDED_SLICE",
+   "name": "pp_crop",
+   "notes": [
+    "gpu_copy (strided_slice.copy): crop 240x240x3 at (0, 40) as 1 GFX_RGBA8888 engine copies: a byte move, exact",
+    "cpu cost: no measured kernel row of this shape in tcm; extrapolated from other shapes [estimate; plans gaining on it must clear the cost-model margin,]",
+    "step_costs: cpu +10100 cycles (fixed 0 [None], cold 0 [None: 0 B], first step 10100)",
+    "step_costs: gpu_copy +10100 cycles (fixed 0 [None], cold 0 [None: 0 B], first step 10100)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 115888.7936,
+       "est": true,
+       "kernel_cpu": 105186.8736,
+       "cold_cpu": 10100.0,
+       "cpu_s": 0.0012071749333333335,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 9.37015746921791e-05
+      },
+      "ssram": {
+       "cpu": 180186.92,
+       "est": false,
+       "kernel_cpu": 169485.0,
+       "cold_cpu": 10100.0,
+       "cpu_s": 0.0018769470833333334,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.006089970522564779,
+     "p_cpu_class": "cpu_copy"
+    },
+    {
+     "name": "gpu_copy",
+     "engine": "gpu",
+     "exact": true,
+     "recipe": "strided_slice.copy",
+     "err_est": 0.0,
+     "sim": {
+      "mean_abs_lsb": 0.0,
+      "max_abs_lsb": 0,
+      "mismatch_rate": 0.0,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "gpu": 43791.0,
+       "cpu": 11368.92,
+       "record": 1162.86,
+       "static_bytes": 128,
+       "list_bytes": 128.0,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 10100.0,
+       "cpu_s": 0.00011842625,
+       "gpu_s": 0.00045615625,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.012820466236967825,
+     "gpu_px": {
+      "copy_rgba": 43200.0
+     }
+    }
+   ]
+  },
+  {
+   "index": 1,
+   "op": "RESIZE_BILINEAR",
+   "name": "pp_resize",
+   "notes": [
+    "gpu_resize (resize_bilinear.resample): bilinear 240x240 -> 96x96 with the NEMA filter (same sample positions as the reference's half-pixel centres, 4-bit weights w = f4 + (f4 >> 3), x then y; best-effort)",
+    "cpu cost: measured runtime row resize_bl_c3/gfx_rt"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 2081045.90592,
+       "est": false,
+       "kernel_cpu": 2080443.9859200001,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.02167756152,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 2759528.84832,
+       "est": false,
+       "kernel_cpu": 2758926.92832,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.02874509217,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      }
+     }
+    },
+    {
+     "name": "gpu_resize",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "resize_bilinear.resample",
+     "err_est": 0.9792870008680555,
+     "sim": {
+      "mean_abs_lsb": 0.9792870008680555,
+      "max_abs_lsb": 17,
+      "mismatch_rate": 0.7376786024305556,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "gpu": 37080.0,
+       "cpu": 1268.92,
+       "record": 1162.86,
+       "static_bytes": 144,
+       "list_bytes": 144.0,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.00038625,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.008201784258843742,
+     "gpu_px": {
+      "resample_bl2_rgba": 9216.0
+     }
+    }
+   ]
+  },
+  {
+   "index": 2,
+   "op": "LUT",
+   "name": "pp_normalise",
+   "notes": [
+    "gpu_lut: palette-cache model on the calibration LUT input (lut_palette_cache): op x 0.901; after s1 gpu_resize: x 0.901"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 249480.92,
+       "est": false,
+       "kernel_cpu": 248879.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0025987595833333334,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 353154.92,
+       "est": false,
+       "kernel_cpu": 352553.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.003678697083333333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      }
+     }
+    },
+    {
+     "name": "gpu_lut",
+     "engine": "gpu",
+     "exact": true,
+     "recipe": "lut.lut",
+     "err_est": 0.0,
+     "sim": {
+      "mean_abs_lsb": 0.0,
+      "max_abs_lsb": 0,
+      "mismatch_rate": 0.0,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "gpu": 128028.77573825954,
+       "cpu": 667.0,
+       "record": 1162.86,
+       "static_bytes": 1216,
+       "list_bytes": 192.0,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 6.947916666666667e-06,
+       "gpu_s": 0.0013336330806068702,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.009460038849091247,
+     "gpu_px": {
+      "lut_l8": 27648.0
+     },
+     "producer_adj": [
+      [
+       1,
+       "gpu_resize",
+       6.972531528425887e-07,
+       0.00946004359031041
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "index": 3,
+   "op": "CONV_2D",
+   "name": "conv_2d_0",
+   "notes": [
+    "gamma 1 twin: combine u8sat x1, gen x1 -> u8sat x2, taps 98 -> 98",
+    "combine modes: u8sat x1, gen x1",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 13.422, 3: 13.557, 4: 13.690, 5: 13.770, 6: 13.953, 7: 14.031, 8: 14.214)",
+    "gamma 1 combine modes: u8sat x2"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 3884864.06408,
+       "est": false,
+       "kernel_cpu": 3882905.0,
+       "cold_cpu": 1357.14408,
+       "cpu_s": 0.040467334000833334,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 4023002.06408,
+       "est": false,
+       "kernel_cpu": 4021043.0,
+       "cold_cpu": 1357.14408,
+       "cpu_s": 0.041906271500833335,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004851606245939687,
+     "p_cpu_class": "cmsis_conv"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 9.201126953125,
+     "sim": {
+      "mean_abs_lsb": 9.201126953125,
+      "max_abs_lsb": 201,
+      "mismatch_rate": 0.6909408637152777,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 115123.13999999998,
+       "gpu": 249127.8576,
+       "pre": 1024836.0,
+       "post": 239634.756,
+       "cpu": 1268.92,
+       "list_bytes": 8192.0,
+       "static_bytes": 125792,
+       "work_bytes": 36864,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.00259508185,
+       "pre_s": 0.010675375,
+       "post_s": 0.002496195375,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.014196329943134176,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 225792.0
+     },
+     "gpu_e_inc": 3.0927446095149214e-05,
+     "p_cpu_active": 0.0045996935442853175,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 9.201126953125,
+     "sim": {
+      "mean_abs_lsb": 9.201126953125,
+      "max_abs_lsb": 201,
+      "mismatch_rate": 0.6909408637152777,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 230246.27999999997,
+       "gpu": 263770.8398222222,
+       "pre": 523093.032,
+       "post": 120422.14799999999,
+       "cpu": 634775.732,
+       "list_bytes": 16384.0,
+       "static_bytes": 136384,
+       "work_bytes": 36864,
+       "kernel_cpu": 634173.8119999999,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.006612247208333333,
+       "gpu_s": 0.0027476129148148146,
+       "pre_s": 0.00544888575,
+       "post_s": 0.0012543973749999998,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.013607301635828366,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 225792.0
+     },
+     "gpu_e_inc": 3.11268460819734e-05,
+     "p_cpu_active": 0.004599641397659597,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_g1",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 9.33202783203125,
+     "sim": {
+      "mean_abs_lsb": 9.33202783203125,
+      "max_abs_lsb": 201,
+      "mismatch_rate": 0.7281444227430556,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 115123.13999999998,
+       "gpu": 249127.8576,
+       "pre": 1024836.0,
+       "post": 158931.736,
+       "cpu": 1268.92,
+       "list_bytes": 8192.0,
+       "static_bytes": 125792,
+       "work_bytes": 36864,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.00259508185,
+       "pre_s": 0.010675375,
+       "post_s": 0.0016555389166666666,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.014196329943134176,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 225792.0
+     },
+     "gpu_e_inc": 3.0927446095149214e-05,
+     "p_cpu_active": 0.004598483956200176,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows_g1",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 9.33202783203125,
+     "sim": {
+      "mean_abs_lsb": 9.33202783203125,
+      "max_abs_lsb": 201,
+      "mismatch_rate": 0.7281444227430556,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 230246.27999999997,
+       "gpu": 263770.8398222222,
+       "pre": 523093.032,
+       "post": 80063.12800000001,
+       "cpu": 594416.712,
+       "list_bytes": 16384.0,
+       "static_bytes": 136384,
+       "work_bytes": 36864,
+       "kernel_cpu": 593814.792,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.006191840750000001,
+       "gpu_s": 0.0027476129148148146,
+       "pre_s": 0.00544888575,
+       "post_s": 0.0008339909166666668,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.013607301635828366,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 225792.0
+     },
+     "gpu_e_inc": 3.11268460819734e-05,
+     "p_cpu_active": 0.004598450705174219,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 4,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_1",
+   "notes": [
+    "gamma 1 twin: combine gen x2 -> s16 x1, gen x1, taps 31 -> 31",
+    "combine modes: gen x2",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 5.006, 3: 5.091, 4: 5.177, 5: 5.262, 6: 5.347, 7: 5.433, 8: 5.518)",
+    "gamma 1 combine modes: s16 x1, gen x1"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1725218.32136,
+       "est": false,
+       "kernel_cpu": 1723346.0,
+       "cold_cpu": 1270.40136,
+       "cpu_s": 0.017971024180833333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1967186.32136,
+       "est": false,
+       "kernel_cpu": 1965314.0,
+       "cold_cpu": 1270.40136,
+       "cpu_s": 0.02049152418083333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.5876101888020834,
+     "sim": {
+      "mean_abs_lsb": 0.5876101888020834,
+      "max_abs_lsb": 114,
+      "mismatch_rate": 0.41462364366319443,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 37211.52,
+       "gpu": 85638.4776,
+       "pre": 153830.7624039933,
+       "post": 320337.77599999995,
+       "cpu": 1268.92,
+       "list_bytes": 2832.0,
+       "static_bytes": 22832,
+       "work_bytes": 36864,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.000892067475,
+       "pre_s": 0.001602403775041597,
+       "post_s": 0.003336851833333333,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.014036880505296952,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 71424.0
+     },
+     "gpu_e_inc": 1.0489166340948052e-05,
+     "p_cpu_active": 0.004610334045562027,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.5876101888020834,
+     "sim": {
+      "mean_abs_lsb": 0.5876101888020834,
+      "max_abs_lsb": 114,
+      "mismatch_rate": 0.41462364366319443,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 74423.04,
+       "gpu": 91719.0087111111,
+       "pre": 78834.0,
+       "post": 160781.16799999998,
+       "cpu": 241551.088,
+       "list_bytes": 5664.0,
+       "static_bytes": 26464,
+       "work_bytes": 36864,
+       "kernel_cpu": 240949.16799999998,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0025161571666666663,
+       "gpu_s": 0.0009554063407407406,
+       "pre_s": 0.0008211875,
+       "post_s": 0.001674803833333333,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.01332338335367782,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 71424.0
+     },
+     "gpu_e_inc": 1.0552241846984278e-05,
+     "p_cpu_active": 0.004610233774784749,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_chained",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.5876101888020834,
+     "sim": {
+      "mean_abs_lsb": 0.5876101888020834,
+      "max_abs_lsb": 114,
+      "mismatch_rate": 0.41462364366319443,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 37211.52,
+       "gpu": 85638.4776,
+       "pre": 2686.4639999999927,
+       "post": 320337.77599999995,
+       "cpu": 1268.92,
+       "list_bytes": 2832.0,
+       "static_bytes": 22832,
+       "work_bytes": 36864,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.000892067475,
+       "pre_s": 2.7983999999999924e-05,
+       "post_s": 0.003336851833333333,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.014036880505296952,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 71424.0
+     },
+     "gpu_e_inc": 1.0489166340948052e-05,
+     "p_cpu_active": 0.004617253959708773,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_g1",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.6100737847222222,
+     "sim": {
+      "mean_abs_lsb": 0.6100737847222222,
+      "max_abs_lsb": 114,
+      "mismatch_rate": 0.42737060546875,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 37211.52,
+       "gpu": 85638.4776,
+       "pre": 153830.7624039933,
+       "post": 271649.766,
+       "cpu": 1268.92,
+       "list_bytes": 2832.0,
+       "static_bytes": 22832,
+       "work_bytes": 36864,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.000892067475,
+       "pre_s": 0.001602403775041597,
+       "post_s": 0.0028296850625,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.014036880505296952,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 71424.0
+     },
+     "gpu_e_inc": 1.0489166340948052e-05,
+     "p_cpu_active": 0.004609521362101214,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows_g1",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.6100737847222222,
+     "sim": {
+      "mean_abs_lsb": 0.6100737847222222,
+      "max_abs_lsb": 114,
+      "mismatch_rate": 0.42737060546875,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 74423.04,
+       "gpu": 91719.0087111111,
+       "pre": 78834.0,
+       "post": 136429.158,
+       "cpu": 217199.078,
+       "list_bytes": 5664.0,
+       "static_bytes": 26464,
+       "work_bytes": 36864,
+       "kernel_cpu": 216597.158,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0022624903958333334,
+       "gpu_s": 0.0009554063407407406,
+       "pre_s": 0.0008211875,
+       "post_s": 0.0014211370625,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.01332338335367782,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 71424.0
+     },
+     "gpu_e_inc": 1.0552241846984278e-05,
+     "p_cpu_active": 0.004609419008607064,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_chained_g1",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.6100737847222222,
+     "sim": {
+      "mean_abs_lsb": 0.6100737847222222,
+      "max_abs_lsb": 114,
+      "mismatch_rate": 0.42737060546875,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 37211.52,
+       "gpu": 85638.4776,
+       "pre": 2686.4639999999927,
+       "post": 271649.766,
+       "cpu": 1268.92,
+       "list_bytes": 2832.0,
+       "static_bytes": 22832,
+       "work_bytes": 36864,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.000892067475,
+       "pre_s": 2.7983999999999924e-05,
+       "post_s": 0.0028296850625,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.014036880505296952,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 71424.0
+     },
+     "gpu_e_inc": 1.0489166340948052e-05,
+     "p_cpu_active": 0.004617221648485586,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 5,
+   "op": "CONV_2D",
+   "name": "conv_2d_2",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 2335432.0546399998,
+       "est": false,
+       "kernel_cpu": 2333526.0,
+       "cold_cpu": 1304.13464,
+       "cpu_s": 0.02432741723583333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 2556616.0546399998,
+       "est": false,
+       "kernel_cpu": 2554710.0,
+       "cold_cpu": 1304.13464,
+       "cpu_s": 0.02663141723583333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004418503449764781,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2.s2 (measured shape)"
+    }
+   ]
+  },
+  {
+   "index": 6,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_3",
+   "notes": [
+    "gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+    "combine modes: gen x3, s16 x1",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 3.845, 3: 3.922, 4: 3.999, 5: 4.076, 6: 4.153, 7: 4.230, 8: 4.307)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 826660.69272,
+       "est": false,
+       "kernel_cpu": 824745.0,
+       "cold_cpu": 1313.77272,
+       "cpu_s": 0.0086110488825,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 947644.69272,
+       "est": false,
+       "kernel_cpu": 945729.0,
+       "cold_cpu": 1313.77272,
+       "cpu_s": 0.0098712988825,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.7550603298611112,
+     "sim": {
+      "mean_abs_lsb": 0.7550603298611112,
+      "max_abs_lsb": 78,
+      "mismatch_rate": 0.5345941840277778,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 82563.06,
+       "gpu": 54926.92648888889,
+       "pre": 204565.55852246255,
+       "post": 154933.71799999996,
+       "cpu": 1268.92,
+       "list_bytes": 6208.0,
+       "static_bytes": 47808,
+       "work_bytes": 18432,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0005721554842592592,
+       "pre_s": 0.002130891234608985,
+       "post_s": 0.0016138928958333329,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.012697989770203894,
+     "gpu_px": {
+      "copy_rgba": 4608.0,
+      "mac_rgba": 40320.0
+     },
+     "gpu_e_inc": 5.961502495097471e-06,
+     "p_cpu_active": 0.004604979316288658,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.7550603298611112,
+     "sim": {
+      "mean_abs_lsb": 0.7550603298611112,
+      "max_abs_lsb": 78,
+      "mismatch_rate": 0.5345941840277778,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 165126.12,
+       "gpu": 65718.6176,
+       "pre": 107356.8,
+       "post": 78683.41399999999,
+       "cpu": 183681.862,
+       "list_bytes": 12416.0,
+       "static_bytes": 55680,
+       "work_bytes": 18432,
+       "kernel_cpu": 183079.94199999998,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0019133527291666666,
+       "gpu_s": 0.0006845689333333333,
+       "pre_s": 0.0011183,
+       "post_s": 0.0008196188958333332,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.011314802068447049,
+     "gpu_px": {
+      "copy_rgba": 4608.0,
+      "mac_rgba": 40320.0
+     },
+     "gpu_e_inc": 6.185893035900305e-06,
+     "p_cpu_active": 0.004604803460082665,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 7,
+   "op": "CONV_2D",
+   "name": "conv_2d_4",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1370503.3685599999,
+       "est": false,
+       "kernel_cpu": 1368366.0,
+       "cold_cpu": 1535.44856,
+       "cpu_s": 0.014276076755833332,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1591687.3685599999,
+       "est": false,
+       "kernel_cpu": 1589550.0,
+       "cold_cpu": 1535.44856,
+       "cpu_s": 0.016580076755833333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004551681740099971,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2 interpolated over log2(ci) at ci 16"
+    }
+   ]
+  },
+  {
+   "index": 8,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_5",
+   "notes": [
+    "gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+    "combine modes: gen x7, s16 x1",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 4.549, 3: 4.644, 4: 4.731, 5: 4.827, 6: 4.951, 7: 5.112, 8: 5.201)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1596299.43544,
+       "est": false,
+       "kernel_cpu": 1594297.0,
+       "cold_cpu": 1400.51544,
+       "cpu_s": 0.016628119119166666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1831499.43544,
+       "est": false,
+       "kernel_cpu": 1829497.0,
+       "cold_cpu": 1400.51544,
+       "cpu_s": 0.019078119119166667,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.4717294379340278,
+     "sim": {
+      "mean_abs_lsb": 0.4717294379340278,
+      "max_abs_lsb": 255,
+      "mismatch_rate": 0.34736566840277777,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 156986.09999999998,
+       "gpu": 104822.69964444444,
+       "pre": 91218.16302058153,
+       "post": 322123.446,
+       "cpu": 1268.92,
+       "list_bytes": 11840.0,
+       "static_bytes": 33472,
+       "work_bytes": 36864,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0010919031212962963,
+       "pre_s": 0.0009501891981310576,
+       "post_s": 0.0033554525625,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.012770640408806962,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 77184.0
+     },
+     "gpu_e_inc": 1.1456275441018113e-05,
+     "p_cpu_active": 0.004612604977571349,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.4717294379340278,
+     "sim": {
+      "mean_abs_lsb": 0.4717294379340278,
+      "max_abs_lsb": 255,
+      "mismatch_rate": 0.34736566840277777,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 313972.19999999995,
+       "gpu": 123543.89120000001,
+       "pre": 47299.2,
+       "post": 163502.83799999996,
+       "cpu": 212737.95799999996,
+       "list_bytes": 23680.0,
+       "static_bytes": 46976,
+       "work_bytes": 36864,
+       "kernel_cpu": 212136.03799999994,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0022160203958333327,
+       "gpu_s": 0.0012869155333333335,
+       "pre_s": 0.0004927,
+       "post_s": 0.0017031545624999996,
+       "est_err_s": 9.276560672562796e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.011514514765683787,
+     "gpu_px": {
+      "copy_rgba": 9216.0,
+      "mac_rgba": 77184.0
+     },
+     "gpu_e_inc": 1.1885823047697823e-05,
+     "p_cpu_active": 0.0046125241411670275,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 9,
+   "op": "CONV_2D",
+   "name": "conv_2d_6",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1893817.78712,
+       "est": false,
+       "kernel_cpu": 1891372.0,
+       "cold_cpu": 1843.8671199999999,
+       "cpu_s": 0.019727268615833335,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 2336185.78712,
+       "est": false,
+       "kernel_cpu": 2333740.0,
+       "cold_cpu": 1843.8671199999999,
+       "cpu_s": 0.024335268615833332,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004684860030435161,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2.s6 (measured shape)"
+    }
+   ]
+  },
+  {
+   "index": 10,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_7",
+   "notes": [
+    "gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+    "combine modes: gen, s16 x3",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 1.878, 3: 1.973, 4: 1.978, 5: 2.159, 6: 2.230, 7: 2.299, 8: 2.486)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 400987.43544,
+       "est": false,
+       "kernel_cpu": 398985.0,
+       "cold_cpu": 1400.51544,
+       "cpu_s": 0.0041769524524999995,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 459787.43544,
+       "est": false,
+       "kernel_cpu": 457785.0,
+       "cold_cpu": 1400.51544,
+       "cpu_s": 0.0047894524525,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.7836875,
+     "sim": {
+      "mean_abs_lsb": 0.7836875,
+      "max_abs_lsb": 67,
+      "mismatch_rate": 0.5238122829861112,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 156986.09999999998,
+       "gpu": 39236.1416,
+       "pre": 90949.9926162876,
+       "post": 83116.51400000001,
+       "cpu": 1268.92,
+       "list_bytes": 11840.0,
+       "static_bytes": 35136,
+       "work_bytes": 9216,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.00040870980833333337,
+       "pre_s": 0.0009473957564196625,
+       "post_s": 0.0008657970208333334,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.010074438454058194,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 19296.0
+     },
+     "gpu_e_inc": 3.1862295652643104e-06,
+     "p_cpu_active": 0.004605997861903173,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.7836875,
+     "sim": {
+      "mean_abs_lsb": 0.7836875,
+      "max_abs_lsb": 67,
+      "mismatch_rate": 0.5238122829861112,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 313972.19999999995,
+       "gpu": 57586.8976,
+       "pre": 47299.2,
+       "post": 43983.361999999994,
+       "cpu": 89580.08199999998,
+       "list_bytes": 23680.0,
+       "static_bytes": 48768,
+       "work_bytes": 9216,
+       "kernel_cpu": 88978.16199999998,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0009331258541666665,
+       "gpu_s": 0.0005998635166666667,
+       "pre_s": 0.0004927,
+       "post_s": 0.00045816002083333326,
+       "est_err_s": 4.663993386102608e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.008117006970089718,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 19296.0
+     },
+     "gpu_e_inc": 3.5022384203955383e-06,
+     "p_cpu_active": 0.004606092845454472,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 11,
+   "op": "CONV_2D",
+   "name": "conv_2d_8",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 958290.62424,
+       "est": false,
+       "kernel_cpu": 955228.0,
+       "cold_cpu": 2460.70424,
+       "cpu_s": 0.0099821940025,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1179474.62424,
+       "est": false,
+       "kernel_cpu": 1176412.0,
+       "cold_cpu": 2460.70424,
+       "cpu_s": 0.0122861940025,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004684860030435161,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2 interpolated over log2(ci) at ci 32"
+    }
+   ]
+  },
+  {
+   "index": 12,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_9",
+   "notes": [
+    "gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+    "combine modes: gen x14, s16 x2",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 2.813, 3: 2.945, 4: 3.116, 5: 3.364, 6: 3.499, 7: 3.684, 8: 4.126)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 773576.92088,
+       "est": false,
+       "kernel_cpu": 771401.0,
+       "cold_cpu": 1574.00088,
+       "cpu_s": 0.008058092925833333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 884552.92088,
+       "est": false,
+       "kernel_cpu": 882377.0,
+       "cold_cpu": 1574.00088,
+       "cpu_s": 0.009214092925833334,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.4334352213541667,
+     "sim": {
+      "mean_abs_lsb": 0.4334352213541667,
+      "max_abs_lsb": 119,
+      "mismatch_rate": 0.3187791883680556,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 322112.22,
+       "gpu": 79845.93119999999,
+       "pre": 39511.892110700544,
+       "post": 178681.068,
+       "cpu": 1268.92,
+       "list_bytes": 24224.0,
+       "static_bytes": 36768,
+       "work_bytes": 18432,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0008317284499999999,
+       "pre_s": 0.000411582209486464,
+       "post_s": 0.001861261125,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.010150497955056428,
+     "gpu_px": {
+      "copy_rgba": 4608.0,
+      "mac_rgba": 39744.0
+     },
+     "gpu_e_inc": 6.547269121846855e-06,
+     "p_cpu_active": 0.0046134718182017555,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.4334352213541667,
+     "sim": {
+      "mean_abs_lsb": 0.4334352213541667,
+      "max_abs_lsb": 119,
+      "mismatch_rate": 0.3187791883680556,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 644224.44,
+       "gpu": 115397.7152,
+       "pre": 23214.912,
+       "post": 94222.764,
+       "cpu": 119373.59599999999,
+       "list_bytes": 48448.0,
+       "static_bytes": 62784,
+       "work_bytes": 18432,
+       "kernel_cpu": 118771.67599999999,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0012434749583333333,
+       "gpu_s": 0.0012020595333333333,
+       "pre_s": 0.000241822,
+       "post_s": 0.000981487125,
+       "est_err_s": 2.380699121085182e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.008266798338191082,
+     "gpu_px": {
+      "copy_rgba": 4608.0,
+      "mac_rgba": 39744.0
+     },
+     "gpu_e_inc": 7.1981530324156525e-06,
+     "p_cpu_active": 0.004613108607932259,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 13,
+   "op": "CONV_2D",
+   "name": "conv_2d_10",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1489444.2984799999,
+       "est": false,
+       "kernel_cpu": 1485148.0,
+       "cold_cpu": 3694.3784800000003,
+       "cpu_s": 0.015515044775833332,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1931812.2984799999,
+       "est": false,
+       "kernel_cpu": 1927516.0,
+       "cold_cpu": 3694.3784800000003,
+       "cpu_s": 0.02012304477583333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004760535188735075,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2 interpolated over log2(ci) at ci 64"
+    }
+   ]
+  },
+  {
+   "index": 14,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_11",
+   "notes": [
+    "gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+    "combine modes: gen x9, s16 x7",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 1.368, 3: 1.583, 4: 1.910, 5: 2.205, 6: 2.493)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 195264.92088000002,
+       "est": false,
+       "kernel_cpu": 193089.0,
+       "cold_cpu": 1574.00088,
+       "cpu_s": 0.0020340095925000003,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 223008.92088000002,
+       "est": false,
+       "kernel_cpu": 220833.0,
+       "cold_cpu": 1574.00088,
+       "cpu_s": 0.0023230095925,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.47105902777777775,
+     "sim": {
+      "mean_abs_lsb": 0.47105902777777775,
+      "max_abs_lsb": 100,
+      "mismatch_rate": 0.34480338541666666,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 306995.04,
+       "gpu": 43599.8576,
+       "pre": 39482.0,
+       "post": 53101.56199999998,
+       "cpu": 1268.92,
+       "list_bytes": 23184.0,
+       "static_bytes": 37520,
+       "work_bytes": 4608,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.00045416518333333335,
+       "pre_s": 0.0004112708333333333,
+       "post_s": 0.0005531412708333331,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.006750491060932869,
+     "gpu_px": {
+      "copy_rgba": 1152.0,
+      "mac_rgba": 9468.0
+     },
+     "gpu_e_inc": 2.0309704727919247e-06,
+     "p_cpu_active": 0.004608100599143764,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.47105902777777775,
+     "sim": {
+      "mean_abs_lsb": 0.47105902777777775,
+      "max_abs_lsb": 100,
+      "mismatch_rate": 0.34480338541666666,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 613990.08,
+       "gpu": 76868.3776,
+       "pre": 23030.784,
+       "post": 31392.985999999997,
+       "cpu": 53069.577999999994,
+       "list_bytes": 46368.0,
+       "static_bytes": 62752,
+       "work_bytes": 4608,
+       "kernel_cpu": 52467.657999999996,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0005528081041666666,
+       "gpu_s": 0.0008007122666666667,
+       "pre_s": 0.00023990399999999999,
+       "post_s": 0.00032701027083333333,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.005699541722183155,
+     "gpu_px": {
+      "copy_rgba": 1152.0,
+      "mac_rgba": 9468.0
+     },
+     "gpu_e_inc": 2.739178098660187e-06,
+     "p_cpu_active": 0.004608172229125238,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 15,
+   "op": "CONV_2D",
+   "name": "conv_2d_12",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 781991.64696,
+       "est": false,
+       "kernel_cpu": 775228.0,
+       "cold_cpu": 6161.72696,
+       "cpu_s": 0.008145746322500001,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1003177.64696,
+       "est": false,
+       "kernel_cpu": 996414.0,
+       "cold_cpu": 6161.72696,
+       "cpu_s": 0.010449767155833335,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004760535188735075,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2 interpolated over log2(ci) at ci 64"
+    }
+   ]
+  },
+  {
+   "index": 16,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_13",
+   "notes": [
+    "gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+    "combine modes: gen x30, s16 x2",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 2.439, 3: 2.932, 4: 3.476, 5: 4.188, 6: 4.865)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 369915.89175999997,
+       "est": false,
+       "kernel_cpu": 367393.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.0038532905391666663,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 419067.89175999997,
+       "est": false,
+       "kernel_cpu": 416545.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.004365290539166666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.3378537326388889,
+     "sim": {
+      "mean_abs_lsb": 0.3378537326388889,
+      "max_abs_lsb": 89,
+      "mismatch_rate": 0.24548155381944445,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 625618.6799999999,
+       "gpu": 88157.7552,
+       "pre": 18835.918932982047,
+       "post": 115899.24399999998,
+       "cpu": 1268.92,
+       "list_bytes": 47152.0,
+       "static_bytes": 55344,
+       "work_bytes": 9216,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.00091830995,
+       "pre_s": 0.00019620748888522966,
+       "post_s": 0.0012072837916666664,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.006788516612565649,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 19332.0
+     },
+     "gpu_e_inc": 4.1414876491654065e-06,
+     "p_cpu_active": 0.004614375645805881,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.3378537326388889,
+     "sim": {
+      "mean_abs_lsb": 0.3378537326388889,
+      "max_abs_lsb": 89,
+      "mismatch_rate": 0.24548155381944445,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1251237.3599999999,
+       "gpu": 153878.8352,
+       "pre": 12561.408000000001,
+       "post": 67730.09199999999,
+       "cpu": 82227.41999999998,
+       "list_bytes": 94304.0,
+       "static_bytes": 104544,
+       "work_bytes": 9216,
+       "kernel_cpu": 81625.49999999999,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0008565356249999998,
+       "gpu_s": 0.0016029045333333333,
+       "pre_s": 0.000130848,
+       "post_s": 0.0007055217916666665,
+       "est_err_s": 1.2881777447699294e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.005764489185328148,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 19332.0
+     },
+     "gpu_e_inc": 5.587523752173989e-06,
+     "p_cpu_active": 0.004614011202637362,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 17,
+   "op": "CONV_2D",
+   "name": "conv_2d_14",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1344496.34392,
+       "est": false,
+       "kernel_cpu": 1332798.0,
+       "cold_cpu": 11096.423920000001,
+       "cpu_s": 0.014005170249166666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1786864.34392,
+       "est": false,
+       "kernel_cpu": 1775166.0,
+       "cold_cpu": 11096.423920000001,
+       "cpu_s": 0.018613170249166665,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004836210347034989,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2.s14 (measured shape)"
+    }
+   ]
+  },
+  {
+   "index": 18,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_15",
+   "notes": [
+    "gamma 1 twin not offered: combine gen x31, s16 x1 -> gen x31, s16 x1, taps 530 -> 530",
+    "combine modes: gen x31, s16 x1",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 2.423, 3: 2.906, 4: 3.440, 5: 4.142, 6: 4.810)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 369915.89175999997,
+       "est": false,
+       "kernel_cpu": 367393.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.0038532905391666663,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 419067.89175999997,
+       "est": false,
+       "kernel_cpu": 416545.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.004365290539166666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.13514930555555554,
+     "sim": {
+      "mean_abs_lsb": 0.13514930555555554,
+      "max_abs_lsb": 75,
+      "mismatch_rate": 0.10299370659722222,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 617478.6599999999,
+       "gpu": 87048.6752,
+       "pre": 18835.918932982047,
+       "post": 116707.25399999997,
+       "cpu": 1268.92,
+       "list_bytes": 46592.0,
+       "static_bytes": 54784,
+       "work_bytes": 9216,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0009067570333333333,
+       "pre_s": 0.00019620748888522966,
+       "post_s": 0.0012157005624999996,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.00679015088665324,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 19080.0
+     },
+     "gpu_e_inc": 4.090867019613507e-06,
+     "p_cpu_active": 0.004614393889533431,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.13514930555555554,
+     "sim": {
+      "mean_abs_lsb": 0.13514930555555554,
+      "max_abs_lsb": 75,
+      "mismatch_rate": 0.10299370659722222,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1234957.3199999998,
+       "gpu": 151940.6752,
+       "pre": 12561.408000000001,
+       "post": 68142.10199999998,
+       "cpu": 82639.42999999998,
+       "list_bytes": 93184.0,
+       "static_bytes": 103424,
+       "work_bytes": 9216,
+       "kernel_cpu": 82037.50999999998,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0008608273958333331,
+       "gpu_s": 0.0015827153666666666,
+       "pre_s": 0.000130848,
+       "post_s": 0.0007098135624999998,
+       "est_err_s": 1.2881777447699294e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.005765062020779451,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 19080.0
+     },
+     "gpu_e_inc": 5.518053489994416e-06,
+     "p_cpu_active": 0.0046140286871170595,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 19,
+   "op": "CONV_2D",
+   "name": "conv_2d_16",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1344496.34392,
+       "est": false,
+       "kernel_cpu": 1332798.0,
+       "cold_cpu": 11096.423920000001,
+       "cpu_s": 0.014005170249166666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1786864.34392,
+       "est": false,
+       "kernel_cpu": 1775166.0,
+       "cold_cpu": 11096.423920000001,
+       "cpu_s": 0.018613170249166665,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004836210347034989,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2.s14 (measured shape)"
+    }
+   ]
+  },
+  {
+   "index": 20,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_17",
+   "notes": [
+    "gamma 1 twin not offered: gamma 1 tables equal the default (gamma_mode min already picks the ge1 gamma)",
+    "combine modes: gen x32",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 2.416, 3: 2.893, 4: 3.420, 5: 4.117, 6: 4.779)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 369915.89175999997,
+       "est": false,
+       "kernel_cpu": 367393.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.0038532905391666663,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 419067.89175999997,
+       "est": false,
+       "kernel_cpu": 416545.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.004365290539166666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.07978363715277778,
+     "sim": {
+      "mean_abs_lsb": 0.07978363715277778,
+      "max_abs_lsb": 42,
+      "mismatch_rate": 0.05737912326388889,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 612827.22,
+       "gpu": 86414.9152,
+       "pre": 18835.918932982047,
+       "post": 117515.26399999998,
+       "cpu": 1268.92,
+       "list_bytes": 46272.0,
+       "static_bytes": 54464,
+       "work_bytes": 9216,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0009001553666666667,
+       "pre_s": 0.00019620748888522966,
+       "post_s": 0.0012241173333333332,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.00679110359212815,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 18936.0
+     },
+     "gpu_e_inc": 4.0619409455838494e-06,
+     "p_cpu_active": 0.0046144119170382246,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.07978363715277778,
+     "sim": {
+      "mean_abs_lsb": 0.07978363715277778,
+      "max_abs_lsb": 42,
+      "mismatch_rate": 0.05737912326388889,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1225654.44,
+       "gpu": 150833.1552,
+       "pre": 12561.408000000001,
+       "post": 68554.11199999998,
+       "cpu": 83051.43999999997,
+       "list_bytes": 92544.0,
+       "static_bytes": 102784,
+       "work_bytes": 9216,
+       "kernel_cpu": 82449.51999999997,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0008651191666666664,
+       "gpu_s": 0.0015711787000000001,
+       "pre_s": 0.000130848,
+       "post_s": 0.0007141053333333331,
+       "est_err_s": 1.2881777447699294e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.0057653959649857055,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 18936.0
+     },
+     "gpu_e_inc": 5.478356197320374e-06,
+     "p_cpu_active": 0.004614045993978947,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 21,
+   "op": "CONV_2D",
+   "name": "conv_2d_18",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1344496.34392,
+       "est": false,
+       "kernel_cpu": 1332798.0,
+       "cold_cpu": 11096.423920000001,
+       "cpu_s": 0.014005170249166666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1786864.34392,
+       "est": false,
+       "kernel_cpu": 1775166.0,
+       "cold_cpu": 11096.423920000001,
+       "cpu_s": 0.018613170249166665,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004836210347034989,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2.s14 (measured shape)"
+    }
+   ]
+  },
+  {
+   "index": 22,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_19",
+   "notes": [
+    "gamma 1 twin not offered: combine gen x32 -> gen x32, taps 508 -> 508",
+    "combine modes: gen x32",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 2.364, 3: 2.818, 4: 3.322, 5: 3.995, 6: 4.635)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 369915.89175999997,
+       "est": false,
+       "kernel_cpu": 367393.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.0038532905391666663,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 419067.89175999997,
+       "est": false,
+       "kernel_cpu": 416545.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.004365290539166666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.05538324652777778,
+     "sim": {
+      "mean_abs_lsb": 0.05538324652777778,
+      "max_abs_lsb": 239,
+      "mismatch_rate": 0.035626085069444445,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 591895.74,
+       "gpu": 83562.9952,
+       "pre": 18835.918932982047,
+       "post": 117515.26399999998,
+       "cpu": 1268.92,
+       "list_bytes": 44832.0,
+       "static_bytes": 53024,
+       "work_bytes": 9216,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0008704478666666667,
+       "pre_s": 0.00019620748888522966,
+       "post_s": 0.0012241173333333332,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.006795569598541834,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 18288.0
+     },
+     "gpu_e_inc": 3.931773612450391e-06,
+     "p_cpu_active": 0.0046144119170382246,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.05538324652777778,
+     "sim": {
+      "mean_abs_lsb": 0.05538324652777778,
+      "max_abs_lsb": 239,
+      "mismatch_rate": 0.035626085069444445,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1183791.48,
+       "gpu": 145849.3152,
+       "pre": 12561.408000000001,
+       "post": 68554.11199999998,
+       "cpu": 83051.43999999997,
+       "list_bytes": 89664.0,
+       "static_bytes": 99904,
+       "work_bytes": 9216,
+       "kernel_cpu": 82449.51999999997,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0008651191666666664,
+       "gpu_s": 0.0015192637,
+       "pre_s": 0.000130848,
+       "post_s": 0.0007141053333333331,
+       "est_err_s": 1.2881777447699294e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.005766961475845224,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 18288.0
+     },
+     "gpu_e_inc": 5.299718380287187e-06,
+     "p_cpu_active": 0.004614045993978947,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 23,
+   "op": "CONV_2D",
+   "name": "conv_2d_20",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1344496.34392,
+       "est": false,
+       "kernel_cpu": 1332798.0,
+       "cold_cpu": 11096.423920000001,
+       "cpu_s": 0.014005170249166666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1786864.34392,
+       "est": false,
+       "kernel_cpu": 1775166.0,
+       "cold_cpu": 11096.423920000001,
+       "cpu_s": 0.018613170249166665,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004836210347034989,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2.s14 (measured shape)"
+    }
+   ]
+  },
+  {
+   "index": 24,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_21",
+   "notes": [
+    "gamma 1 twin: combine gen x32 -> gen x32, taps 519 -> 518",
+    "combine modes: gen x32",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 2.396, 3: 2.864, 4: 3.382, 5: 4.069, 6: 4.723)",
+    "gamma 1 combine modes: gen x32"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 369915.89175999997,
+       "est": false,
+       "kernel_cpu": 367393.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.0038532905391666663,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 419067.89175999997,
+       "est": false,
+       "kernel_cpu": 416545.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.004365290539166666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.04204340277777778,
+     "sim": {
+      "mean_abs_lsb": 0.04204340277777778,
+      "max_abs_lsb": 69,
+      "mismatch_rate": 0.03371440972222222,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 604687.2,
+       "gpu": 85305.8352,
+       "pre": 18835.918932982047,
+       "post": 117515.26399999998,
+       "cpu": 1268.92,
+       "list_bytes": 45712.0,
+       "static_bytes": 53904,
+       "work_bytes": 9216,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.00088860245,
+       "pre_s": 0.00019620748888522966,
+       "post_s": 0.0012241173333333332,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.006792804889128423,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 18684.0
+     },
+     "gpu_e_inc": 4.011320316031949e-06,
+     "p_cpu_active": 0.0046144119170382246,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.04204340277777778,
+     "sim": {
+      "mean_abs_lsb": 0.04204340277777778,
+      "max_abs_lsb": 69,
+      "mismatch_rate": 0.03371440972222222,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1209374.4,
+       "gpu": 148894.9952,
+       "pre": 12561.408000000001,
+       "post": 68554.11199999998,
+       "cpu": 83051.43999999997,
+       "list_bytes": 91424.0,
+       "static_bytes": 101664,
+       "work_bytes": 9216,
+       "kernel_cpu": 82449.51999999997,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0008651191666666664,
+       "gpu_s": 0.0015509895333333335,
+       "pre_s": 0.000130848,
+       "post_s": 0.0007141053333333331,
+       "est_err_s": 1.2881777447699294e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.00576599232142597,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 18684.0
+     },
+     "gpu_e_inc": 5.408885935140801e-06,
+     "p_cpu_active": 0.004614045993978947,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_g1",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.04570985243055556,
+     "sim": {
+      "mean_abs_lsb": 0.04570985243055556,
+      "max_abs_lsb": 69,
+      "mismatch_rate": 0.036298828125,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 603524.34,
+       "gpu": 85147.3952,
+       "pre": 18835.918932982047,
+       "post": 117515.26399999998,
+       "cpu": 1268.92,
+       "list_bytes": 45632.0,
+       "static_bytes": 53824,
+       "work_bytes": 9216,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0008869520333333334,
+       "pre_s": 0.00019620748888522966,
+       "post_s": 0.0012241173333333332,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.006793051549531939,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 18648.0
+     },
+     "gpu_e_inc": 4.004088797524534e-06,
+     "p_cpu_active": 0.0046144119170382246,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows_g1",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.04570985243055556,
+     "sim": {
+      "mean_abs_lsb": 0.04570985243055556,
+      "max_abs_lsb": 69,
+      "mismatch_rate": 0.036298828125,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1207048.68,
+       "gpu": 148618.1152,
+       "pre": 12561.408000000001,
+       "post": 68554.11199999998,
+       "cpu": 83051.43999999997,
+       "list_bytes": 91264.0,
+       "static_bytes": 101504,
+       "work_bytes": 9216,
+       "kernel_cpu": 82449.51999999997,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0008651191666666664,
+       "gpu_s": 0.0015481053666666666,
+       "pre_s": 0.000130848,
+       "post_s": 0.0007141053333333331,
+       "est_err_s": 1.2881777447699294e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.00576607878495162,
+     "gpu_px": {
+      "copy_rgba": 2304.0,
+      "mac_rgba": 18648.0
+     },
+     "gpu_e_inc": 5.3989616119722906e-06,
+     "p_cpu_active": 0.004614045993978947,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 25,
+   "op": "CONV_2D",
+   "name": "conv_2d_22",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1344496.34392,
+       "est": false,
+       "kernel_cpu": 1332798.0,
+       "cold_cpu": 11096.423920000001,
+       "cpu_s": 0.014005170249166666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1786864.34392,
+       "est": false,
+       "kernel_cpu": 1775166.0,
+       "cold_cpu": 11096.423920000001,
+       "cpu_s": 0.018613170249166665,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004836210347034989,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2.s14 (measured shape)"
+    }
+   ]
+  },
+  {
+   "index": 26,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_23",
+   "notes": [
+    "gamma 1 twin: combine gen x32 -> gen x32, taps 537 -> 522",
+    "combine modes: gen x32",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 1.912, 3: 2.514)",
+    "gamma 1 combine modes: gen x32"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 94535.89176,
+       "est": false,
+       "kernel_cpu": 92013.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.0009847488725,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 106823.89176,
+       "est": false,
+       "kernel_cpu": 104301.0,
+       "cold_cpu": 1920.97176,
+       "cpu_s": 0.0011127488725,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.08741666666666667,
+     "sim": {
+      "mean_abs_lsb": 0.08741666666666667,
+      "max_abs_lsb": 97,
+      "mismatch_rate": 0.05318836805555555,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 625618.6799999999,
+       "gpu": 74285.4726,
+       "pre": 18842.0,
+       "post": 49257.53600000001,
+       "cpu": 1268.92,
+       "list_bytes": 47152.0,
+       "static_bytes": 55344,
+       "work_bytes": 3072,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0007738070062499999,
+       "pre_s": 0.00019627083333333334,
+       "post_s": 0.0005130993333333334,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.0050459877229471605,
+     "gpu_px": {
+      "copy_rgba": 768.0,
+      "mac_rgba": 4833.0
+     },
+     "gpu_e_inc": 2.1414125071047798e-06,
+     "p_cpu_active": 0.00461137910475293,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.08741666666666667,
+     "sim": {
+      "mean_abs_lsb": 0.08741666666666667,
+      "max_abs_lsb": 97,
+      "mismatch_rate": 0.05318836805555555,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1251237.3599999999,
+       "gpu": 138403.6076,
+       "pre": 15701.760000000002,
+       "post": 29481.152,
+       "cpu": 47585.968000000015,
+       "list_bytes": 94304.0,
+       "static_bytes": 104544,
+       "work_bytes": 3072,
+       "kernel_cpu": 46984.04800000002,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0004956871666666669,
+       "gpu_s": 0.001441704245833333,
+       "pre_s": 0.00016356,
+       "post_s": 0.00030709533333333333,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.004766953662046282,
+     "gpu_px": {
+      "copy_rgba": 768.0,
+      "mac_rgba": 4833.0
+     },
+     "gpu_e_inc": 3.5874486101133623e-06,
+     "p_cpu_active": 0.004609828505945065,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_g1",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.10084461805555556,
+     "sim": {
+      "mean_abs_lsb": 0.10084461805555556,
+      "max_abs_lsb": 97,
+      "mismatch_rate": 0.06496354166666667,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 608175.7799999999,
+       "gpu": 72253.6476,
+       "pre": 18842.0,
+       "post": 49257.53600000001,
+       "cpu": 1268.92,
+       "list_bytes": 45952.0,
+       "static_bytes": 54144,
+       "work_bytes": 3072,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0007526421625,
+       "pre_s": 0.00019627083333333334,
+       "post_s": 0.0005130993333333334,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.005047527322206561,
+     "gpu_px": {
+      "copy_rgba": 768.0,
+      "mac_rgba": 4698.0
+     },
+     "gpu_e_inc": 2.0840002602646452e-06,
+     "p_cpu_active": 0.00461137910475293,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows_g1",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.10084461805555556,
+     "sim": {
+      "mean_abs_lsb": 0.10084461805555556,
+      "max_abs_lsb": 97,
+      "mismatch_rate": 0.06496354166666667,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1216351.5599999998,
+       "gpu": 134639.95759999997,
+       "pre": 15701.760000000002,
+       "post": 29481.152,
+       "cpu": 47585.968000000015,
+       "list_bytes": 91904.0,
+       "static_bytes": 102144,
+       "work_bytes": 3072,
+       "kernel_cpu": 46984.04800000002,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0004956871666666669,
+       "gpu_s": 0.0014024995583333329,
+       "pre_s": 0.00016356,
+       "post_s": 0.00030709533333333333,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.004766775571588907,
+     "gpu_px": {
+      "copy_rgba": 768.0,
+      "mac_rgba": 4698.0
+     },
+     "gpu_e_inc": 3.489644293356787e-06,
+     "p_cpu_active": 0.004609828505945065,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 27,
+   "op": "CONV_2D",
+   "name": "conv_2d_24",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 821658.7378400001,
+       "est": false,
+       "kernel_cpu": 800091.0,
+       "cold_cpu": 20965.81784,
+       "cpu_s": 0.008558945185833335,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1042842.7378400001,
+       "est": false,
+       "kernel_cpu": 1021275.0,
+       "cold_cpu": 20965.81784,
+       "cpu_s": 0.010862945185833334,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004836210347034989,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2 interpolated over log2(ci) at ci 128"
+    }
+   ]
+  },
+  {
+   "index": 28,
+   "op": "DEPTHWISE_CONV_2D",
+   "name": "depthwise_conv_2d_25",
+   "notes": [
+    "gamma 1 twin: combine gen x64 -> gen x64, taps 1004 -> 1002",
+    "combine modes: gen x64",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 3.381, 3: 4.582)",
+    "gamma 1 combine modes: gen x64"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 171390.83352000001,
+       "est": false,
+       "kernel_cpu": 168174.0,
+       "cold_cpu": 2614.91352,
+       "cpu_s": 0.0017853211825000002,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 190206.83352000001,
+       "est": false,
+       "kernel_cpu": 186990.0,
+       "cold_cpu": 2614.91352,
+       "cpu_s": 0.0019813211825000002,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004335193790534509,
+     "p_cpu_class": "cmsis_dw"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.05108159722222222,
+     "sim": {
+      "mean_abs_lsb": 0.05108159722222222,
+      "max_abs_lsb": 29,
+      "mismatch_rate": 0.043120225694444445,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1168674.2999999998,
+       "gpu": 138304.29519999996,
+       "pre": 9262.0,
+       "post": 98515.07199999993,
+       "cpu": 1268.92,
+       "list_bytes": 88608.0,
+       "static_bytes": 96288,
+       "work_bytes": 6144,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0014406697416666663,
+       "pre_s": 9.647916666666667e-05,
+       "post_s": 0.001026198666666666,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.005065444544395212,
+     "gpu_px": {
+      "copy_rgba": 1536.0,
+      "mac_rgba": 9036.0
+     },
+     "gpu_e_inc": 4.014901195622266e-06,
+     "p_cpu_active": 0.004615554767491352,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.05108159722222222,
+     "sim": {
+      "mean_abs_lsb": 0.05108159722222222,
+      "max_abs_lsb": 29,
+      "mismatch_rate": 0.043120225694444445,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 2337348.5999999996,
+       "gpu": 256339.9152,
+       "pre": 9262.0,
+       "post": 58962.304,
+       "cpu": 86849.32800000005,
+       "list_bytes": 177216.0,
+       "static_bytes": 187968,
+       "work_bytes": 6144,
+       "kernel_cpu": 86247.40800000005,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0009046805000000005,
+       "gpu_s": 0.00267020745,
+       "pre_s": 9.647916666666667e-05,
+       "post_s": 0.0006141906666666667,
+       "est_err_s": 3.16610084004348e-06,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.004794702921334724,
+     "gpu_px": {
+      "copy_rgba": 1536.0,
+      "mac_rgba": 9036.0
+     },
+     "gpu_e_inc": 6.718477075362706e-06,
+     "p_cpu_active": 0.004614464119024636,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_g1",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.053045572916666665,
+     "sim": {
+      "mean_abs_lsb": 0.053045572916666665,
+      "max_abs_lsb": 29,
+      "mismatch_rate": 0.04451171875,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1166348.5799999998,
+       "gpu": 138033.38519999996,
+       "pre": 9262.0,
+       "post": 98515.07199999993,
+       "cpu": 1268.92,
+       "list_bytes": 88448.0,
+       "static_bytes": 96128,
+       "work_bytes": 6144,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0014378477624999997,
+       "pre_s": 9.647916666666667e-05,
+       "post_s": 0.001026198666666666,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.005065590185024933,
+     "gpu_px": {
+      "copy_rgba": 1536.0,
+      "mac_rgba": 9018.0
+     },
+     "gpu_e_inc": 4.007246229376914e-06,
+     "p_cpu_active": 0.004615554767491352,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows_g1",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "dwconv.mac_blend",
+     "err_est": 0.053045572916666665,
+     "sim": {
+      "mean_abs_lsb": 0.053045572916666665,
+      "max_abs_lsb": 29,
+      "mismatch_rate": 0.04451171875,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 2332697.1599999997,
+       "gpu": 255838.09519999998,
+       "pre": 9262.0,
+       "post": 58962.304,
+       "cpu": 86849.32800000005,
+       "list_bytes": 176896.0,
+       "static_bytes": 187648,
+       "work_bytes": 6144,
+       "kernel_cpu": 86247.40800000005,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0009046805000000005,
+       "gpu_s": 0.002664980158333333,
+       "pre_s": 9.647916666666667e-05,
+       "post_s": 0.0006141906666666667,
+       "est_err_s": 3.16610084004348e-06,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.004794744854317393,
+     "gpu_px": {
+      "copy_rgba": 1536.0,
+      "mac_rgba": 9018.0
+     },
+     "gpu_e_inc": 6.705436499795163e-06,
+     "p_cpu_active": 0.004614464119024636,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 29,
+   "op": "CONV_2D",
+   "name": "conv_2d_26",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1526144.52568,
+       "est": false,
+       "kernel_cpu": 1484838.0,
+       "cold_cpu": 40704.60568,
+       "cpu_s": 0.015897338809166665,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1968266.52568,
+       "est": false,
+       "kernel_cpu": 1926960.0,
+       "cold_cpu": 40704.60568,
+       "cpu_s": 0.020502776309166665,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004836210347034989,
+     "p_cpu_class": "cmsis_pw",
+     "p_cpu_src": "cpu_pw_a2 interpolated over log2(ci) at ci 256"
+    }
+   ]
+  },
+  {
+   "index": 30,
+   "op": "AVERAGE_POOL_2D",
+   "name": "average_pool_2d_27",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 23534.92,
+       "est": false,
+       "kernel_cpu": 22933.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.00024515541666666666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 30030.92,
+       "est": false,
+       "kernel_cpu": 29429.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0003128220833333333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "index": 31,
+   "op": "RESHAPE",
+   "name": "reshape_28",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 601.92,
+       "est": false,
+       "kernel_cpu": 0.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 6.269999999999999e-06,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 601.92,
+       "est": false,
+       "kernel_cpu": 0.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 6.269999999999999e-06,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.006089970522564779,
+     "p_cpu_class": "cpu_copy"
+    }
+   ]
+  },
+  {
+   "index": 32,
+   "op": "FULLY_CONNECTED",
+   "name": "fully_connected_29",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 6183.36856,
+       "est": false,
+       "kernel_cpu": 4046.0,
+       "cold_cpu": 1535.44856,
+       "cpu_s": 6.441008916666666e-05,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 6567.36856,
+       "est": false,
+       "kernel_cpu": 4430.0,
+       "cold_cpu": 1535.44856,
+       "cpu_s": 6.841008916666666e-05,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.005046953544348099,
+     "p_cpu_class": "cmsis_fc"
+    }
+   ]
+  },
+  {
+   "index": 33,
+   "op": "SOFTMAX",
+   "name": "softmax_30",
+   "notes": [
+    "step_costs: cpu +4700 cycles (fixed 4700 [softmax], cold 0 [None: 0 B])"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 5529.0436,
+       "est": false,
+       "kernel_cpu": 227.1236,
+       "cold_cpu": 4700.0,
+       "cpu_s": 5.7594204166666664e-05,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 5531.92,
+       "est": false,
+       "kernel_cpu": 230.0,
+       "cold_cpu": 4700.0,
+       "cpu_s": 5.762416666666667e-05,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      }
+     }
+    }
+   ]
+  }
+ ],
+ "energy_model": true,
+ "objectives_skipped": {},
+ "clock": {
+  "table": "apollo4p_96m.yaml",
+  "clock": "96m",
+  "cpu_hz": 96000000.0,
+  "default": true,
+  "engine_hz": 96000000.0
+ },
+ "plans": [
+  {
+   "name": "cpu_only",
+   "objectives": [],
+   "choices": [
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu"
+   ],
+   "between_frames_gpu": "gated",
+   "metrics": {
+    "feasible": true,
+    "reason": "",
+    "latency_s": 0.3359565515894951,
+    "e_active_J": 0.0017742406168265701,
+    "energy_J": 0.0017742406168265701,
+    "avg_power_W": 0.0052811609371277045,
+    "cpu_busy_s": 0.3359565515894951,
+    "cpu_free_s": 0.0,
+    "gpu_busy_s": 0.0,
+    "gpu_idle_on_s": 0.0,
+    "err_sum": 0.0,
+    "n_wake": 0,
+    "n_gate": 0,
+    "wait_levels": [],
+    "idle_state": 0,
+    "memories": [
+     "ssram",
+     "tcm"
+    ],
+    "memories_retained": [],
+    "mem_extra_groups": {},
+    "edp_Js": 0.0005960677593190733
+   },
+   "rows": [
+    {
+     "step": "s0_strided_slice",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "ssram",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s1_resize_bilinear",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s2_lut",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s3_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s4_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s5_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s6_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s7_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s8_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s9_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s10_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s11_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s12_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s13_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s14_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s15_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s16_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s17_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s18_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s19_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s20_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s21_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s22_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s23_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s24_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s25_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s26_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s27_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s28_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s29_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s30_average_pool_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s31_reshape",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s32_fully_connected",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s33_softmax",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    }
+   ],
+   "copies": [
+    {
+     "before_step": "s1_resize_bilinear",
+     "from_step": "s0_strided_slice",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 172800
+    },
+    {
+     "before_step": "s0_strided_slice",
+     "from_step": null,
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 230400
+    }
+   ],
+   "memories_powered": [
+    "ssram",
+    "tcm"
+   ],
+   "memories_retained": [],
+   "gate_levels": null,
+   "idle_state": 0,
+   "extrapolated_steps": [],
+   "accuracy": {
+    "n": 1000,
+    "bit_exact": true,
+    "max_abs_lsb": 0,
+    "mean_abs_lsb": 0.0,
+    "top1_agree_pct": 100.0,
+    "acc_pct": 78.60000000000001,
+    "acc_ref_pct": 78.60000000000001,
+    "sim_status": "measured",
+    "split": "calibration"
+   },
+   "accuracy_test": {
+    "n": 1000,
+    "bit_exact": true,
+    "max_abs_lsb": 0,
+    "mean_abs_lsb": 0.0,
+    "top1_agree_pct": 100.0,
+    "acc_pct": 78.4,
+    "acc_ref_pct": 78.4,
+    "sim_status": "measured",
+    "split": "test"
+   },
+   "accuracy_test_within_budget": true,
+   "accuracy_check": {
+    "data": "real:coco_vww_qvga",
+    "set": "coco_vww_qvga",
+    "path": "(COCO val2017 evaluation set, not distributed)",
+    "kind": "top1",
+    "real_data": true,
+    "n": 1000,
+    "n_test": 1000,
+    "source": "COCO val2017 (all 5000 images; only 996 are in the TF minival list that the standard VWW build holds out, so most were in standard VWW training (train2014 + val2014 minus minival)), 1000 + 1000 stratified on the view label (build_calib.split_strat seed 0); label 1 = a 'person' annotation (crowd included) with segmentation area >= 0.5 % (VWW, tensorflow/models research/slim/datasets/build_visualwakewords_data_lib.py, threshold 0.005) of the region the graph's model sees",
+    "licence": "COCO val2017 images (Flickr, per-image CC licences incl. NC/ND), annotations CC BY 4.0",
+    "preprocessing": "camera frame = the largest centred 4:3 crop of the photo, PIL bilinear to 320x240 RGB888 uint8 (graph input; the graphs crop the centre 240x240, resize to 96x96 and normalise themselves). label = the VWW rule applied to that centre square (side min(H, 3W/4) of the photo; person pixels from pycocotools annToMask / its area); label 1 = person (output index 1 of both models)",
+    "min_agree_pct": 95.0,
+    "criterion": "accuracy on the real calibration split within 1 pt of the CPU path (acc_cpu - acc <= 1), and top-1 agreement with the CPU path >= 95 %",
+    "budget_pts": 1.0,
+    "split": "calibration"
+   }
+  },
+  {
+   "name": "cpu_free",
+   "objectives": [
+    "cpu_free"
+   ],
+   "choices": [
+    "gpu_copy",
+    "gpu_resize",
+    "gpu_lut",
+    "cpu",
+    "gpu_g1",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu_g1",
+    "cpu",
+    "gpu_g1",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu"
+   ],
+   "between_frames_gpu": "on",
+   "metrics": {
+    "feasible": true,
+    "reason": "",
+    "latency_s": 0.2727349656327508,
+    "e_active_J": 0.002415393426291692,
+    "energy_J": 0.002415393426291692,
+    "avg_power_W": 0.008856192753605791,
+    "cpu_busy_s": 0.26049561192676873,
+    "cpu_free_s": 0.012239353705982059,
+    "gpu_busy_s": 0.012239353705981934,
+    "gpu_idle_on_s": 0.26049561192676873,
+    "err_sum": 4.053689290364584,
+    "n_wake": 0,
+    "n_gate": 0,
+    "wait_levels": [],
+    "idle_state": 0,
+    "memories": [
+     "ssram",
+     "tcm"
+    ],
+    "memories_retained": [
+     "ssram"
+    ],
+    "mem_extra_groups": {
+     "ssram": 1
+    },
+    "edp_Js": 0.0006587622431092369
+   },
+   "rows": [
+    {
+     "step": "s0_strided_slice",
+     "variant": "gpu_copy",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s1_resize_bilinear",
+     "variant": "gpu_resize",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s2_lut",
+     "variant": "gpu_lut",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s3_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s4_depthwise_conv_2d",
+     "variant": "gpu_g1",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s5_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s6_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s7_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s8_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s9_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s10_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s11_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s12_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s13_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s14_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s15_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s16_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s17_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s18_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s19_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s20_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s21_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s22_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s23_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s24_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s25_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s26_depthwise_conv_2d",
+     "variant": "gpu_g1",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s27_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s28_depthwise_conv_2d",
+     "variant": "gpu_g1",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s29_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s30_average_pool_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s31_reshape",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s32_fully_connected",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s33_softmax",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    }
+   ],
+   "copies": [
+    {
+     "before_step": "s3_conv_2d",
+     "from_step": "s2_lut",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 27648
+    },
+    {
+     "before_step": "s4_depthwise_conv_2d",
+     "from_step": "s3_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s5_conv_2d",
+     "from_step": "s4_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s6_depthwise_conv_2d",
+     "from_step": "s5_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 36864
+    },
+    {
+     "before_step": "s7_conv_2d",
+     "from_step": "s6_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s8_depthwise_conv_2d",
+     "from_step": "s7_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s9_conv_2d",
+     "from_step": "s8_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s12_depthwise_conv_2d",
+     "from_step": "s11_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s13_conv_2d",
+     "from_step": "s12_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s16_depthwise_conv_2d",
+     "from_step": "s15_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s17_conv_2d",
+     "from_step": "s16_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s18_depthwise_conv_2d",
+     "from_step": "s17_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s19_conv_2d",
+     "from_step": "s18_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s20_depthwise_conv_2d",
+     "from_step": "s19_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s21_conv_2d",
+     "from_step": "s20_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s22_depthwise_conv_2d",
+     "from_step": "s21_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s23_conv_2d",
+     "from_step": "s22_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s24_depthwise_conv_2d",
+     "from_step": "s23_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s25_conv_2d",
+     "from_step": "s24_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s26_depthwise_conv_2d",
+     "from_step": "s25_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s27_conv_2d",
+     "from_step": "s26_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 1152
+    },
+    {
+     "before_step": "s28_depthwise_conv_2d",
+     "from_step": "s27_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 2304
+    },
+    {
+     "before_step": "s29_conv_2d",
+     "from_step": "s28_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 2304
+    },
+    {
+     "before_step": "s0_strided_slice",
+     "from_step": null,
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 230400
+    }
+   ],
+   "memories_powered": [
+    "ssram",
+    "tcm"
+   ],
+   "memories_retained": [
+    "ssram"
+   ],
+   "gate_levels": null,
+   "idle_state": 0,
+   "extrapolated_steps": [],
+   "accuracy": {
+    "n": 1000,
+    "bit_exact": false,
+    "max_abs_lsb": 72,
+    "mean_abs_lsb": 8.726,
+    "top1_agree_pct": 96.8,
+    "acc_pct": 77.60000000000001,
+    "acc_ref_pct": 78.60000000000001,
+    "sim_status": "measured",
+    "split": "calibration"
+   },
+   "accuracy_test": {
+    "n": 1000,
+    "bit_exact": false,
+    "max_abs_lsb": 61,
+    "mean_abs_lsb": 7.499,
+    "top1_agree_pct": 96.89999999999999,
+    "acc_pct": 76.3,
+    "acc_ref_pct": 78.4,
+    "sim_status": "measured",
+    "split": "test"
+   },
+   "accuracy_test_within_budget": false,
+   "accuracy_check": {
+    "data": "real:coco_vww_qvga",
+    "set": "coco_vww_qvga",
+    "path": "(COCO val2017 evaluation set, not distributed)",
+    "kind": "top1",
+    "real_data": true,
+    "n": 1000,
+    "n_test": 1000,
+    "source": "COCO val2017 (all 5000 images; only 996 are in the TF minival list that the standard VWW build holds out, so most were in standard VWW training (train2014 + val2014 minus minival)), 1000 + 1000 stratified on the view label (build_calib.split_strat seed 0); label 1 = a 'person' annotation (crowd included) with segmentation area >= 0.5 % (VWW, tensorflow/models research/slim/datasets/build_visualwakewords_data_lib.py, threshold 0.005) of the region the graph's model sees",
+    "licence": "COCO val2017 images (Flickr, per-image CC licences incl. NC/ND), annotations CC BY 4.0",
+    "preprocessing": "camera frame = the largest centred 4:3 crop of the photo, PIL bilinear to 320x240 RGB888 uint8 (graph input; the graphs crop the centre 240x240, resize to 96x96 and normalise themselves). label = the VWW rule applied to that centre square (side min(H, 3W/4) of the photo; person pixels from pycocotools annToMask / its area); label 1 = person (output index 1 of both models)",
+    "min_agree_pct": 95.0,
+    "criterion": "accuracy on the real calibration split within 1 pt of the CPU path (acc_cpu - acc <= 1), and top-1 agreement with the CPU path >= 95 %",
+    "budget_pts": 1.0,
+    "split": "calibration"
+   }
+  },
+  {
+   "name": "cpu_free_2",
+   "objectives": [
+    "cpu_free#2"
+   ],
+   "choices": [
+    "gpu_copy",
+    "gpu_resize",
+    "gpu_lut",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu"
+   ],
+   "between_frames_gpu": "on",
+   "metrics": {
+    "feasible": true,
+    "reason": "",
+    "latency_s": 0.27188848990665365,
+    "e_active_J": 0.0022316563243107864,
+    "energy_J": 0.0022316563243107864,
+    "avg_power_W": 0.008207983813794294,
+    "cpu_busy_s": 0.26183962612567163,
+    "cpu_free_s": 0.01004886378098202,
+    "gpu_busy_s": 0.010048863780981935,
+    "gpu_idle_on_s": 0.26183962612567163,
+    "err_sum": 3.8773355034722226,
+    "n_wake": 0,
+    "n_gate": 0,
+    "wait_levels": [],
+    "idle_state": 0,
+    "memories": [
+     "ssram",
+     "tcm"
+    ],
+    "memories_retained": [
+     "ssram"
+    ],
+    "mem_extra_groups": {},
+    "edp_Js": 0.000606761668007493
+   },
+   "rows": [
+    {
+     "step": "s0_strided_slice",
+     "variant": "gpu_copy",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s1_resize_bilinear",
+     "variant": "gpu_resize",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s2_lut",
+     "variant": "gpu_lut",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s3_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s4_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s5_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s6_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s7_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s8_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s9_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s10_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s11_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s12_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s13_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s14_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s15_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s16_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s17_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s18_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s19_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s20_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s21_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s22_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s23_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s24_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s25_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s26_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s27_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s28_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s29_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s30_average_pool_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s31_reshape",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s32_fully_connected",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s33_softmax",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    }
+   ],
+   "copies": [
+    {
+     "before_step": "s3_conv_2d",
+     "from_step": "s2_lut",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 27648
+    },
+    {
+     "before_step": "s4_depthwise_conv_2d",
+     "from_step": "s3_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s5_conv_2d",
+     "from_step": "s4_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s6_depthwise_conv_2d",
+     "from_step": "s5_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 36864
+    },
+    {
+     "before_step": "s7_conv_2d",
+     "from_step": "s6_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s8_depthwise_conv_2d",
+     "from_step": "s7_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s9_conv_2d",
+     "from_step": "s8_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s12_depthwise_conv_2d",
+     "from_step": "s11_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s13_conv_2d",
+     "from_step": "s12_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s16_depthwise_conv_2d",
+     "from_step": "s15_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s17_conv_2d",
+     "from_step": "s16_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s18_depthwise_conv_2d",
+     "from_step": "s17_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s19_conv_2d",
+     "from_step": "s18_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s20_depthwise_conv_2d",
+     "from_step": "s19_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s21_conv_2d",
+     "from_step": "s20_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s22_depthwise_conv_2d",
+     "from_step": "s21_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s23_conv_2d",
+     "from_step": "s22_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s24_depthwise_conv_2d",
+     "from_step": "s23_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s25_conv_2d",
+     "from_step": "s24_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 4608
+    },
+    {
+     "before_step": "s33_softmax",
+     "from_step": "s32_fully_connected",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 2
+    },
+    {
+     "before_step": "s0_strided_slice",
+     "from_step": null,
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 230400
+    }
+   ],
+   "memories_powered": [
+    "ssram",
+    "tcm"
+   ],
+   "memories_retained": [
+    "ssram"
+   ],
+   "gate_levels": null,
+   "idle_state": 0,
+   "extrapolated_steps": [],
+   "accuracy": {
+    "n": 1000,
+    "bit_exact": false,
+    "max_abs_lsb": 80,
+    "mean_abs_lsb": 8.361,
+    "top1_agree_pct": 97.0,
+    "acc_pct": 77.60000000000001,
+    "acc_ref_pct": 78.60000000000001,
+    "sim_status": "measured",
+    "split": "calibration"
+   },
+   "accuracy_test": {
+    "n": 1000,
+    "bit_exact": false,
+    "max_abs_lsb": 60,
+    "mean_abs_lsb": 7.174,
+    "top1_agree_pct": 96.8,
+    "acc_pct": 76.4,
+    "acc_ref_pct": 78.4,
+    "sim_status": "measured",
+    "split": "test"
+   },
+   "accuracy_test_within_budget": false,
+   "accuracy_check": {
+    "data": "real:coco_vww_qvga",
+    "set": "coco_vww_qvga",
+    "path": "(COCO val2017 evaluation set, not distributed)",
+    "kind": "top1",
+    "real_data": true,
+    "n": 1000,
+    "n_test": 1000,
+    "source": "COCO val2017 (all 5000 images; only 996 are in the TF minival list that the standard VWW build holds out, so most were in standard VWW training (train2014 + val2014 minus minival)), 1000 + 1000 stratified on the view label (build_calib.split_strat seed 0); label 1 = a 'person' annotation (crowd included) with segmentation area >= 0.5 % (VWW, tensorflow/models research/slim/datasets/build_visualwakewords_data_lib.py, threshold 0.005) of the region the graph's model sees",
+    "licence": "COCO val2017 images (Flickr, per-image CC licences incl. NC/ND), annotations CC BY 4.0",
+    "preprocessing": "camera frame = the largest centred 4:3 crop of the photo, PIL bilinear to 320x240 RGB888 uint8 (graph input; the graphs crop the centre 240x240, resize to 96x96 and normalise themselves). label = the VWW rule applied to that centre square (side min(H, 3W/4) of the photo; person pixels from pycocotools annToMask / its area); label 1 = person (output index 1 of both models)",
+    "min_agree_pct": 95.0,
+    "criterion": "accuracy on the real calibration split within 1 pt of the CPU path (acc_cpu - acc <= 1), and top-1 agreement with the CPU path >= 95 %",
+    "budget_pts": 1.0,
+    "split": "calibration"
+   }
+  },
+  {
+   "name": "energy",
+   "objectives": [
+    "energy"
+   ],
+   "choices": [
+    "gpu_copy",
+    "gpu_resize",
+    "cpu",
+    "cpu",
+    "gpu_g1",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu"
+   ],
+   "between_frames_gpu": "gated",
+   "metrics": {
+    "feasible": true,
+    "reason": "",
+    "latency_s": 0.2827270594813193,
+    "e_active_J": 0.0013946214850731322,
+    "energy_J": 0.0013946214850731322,
+    "avg_power_W": 0.0049327485230159914,
+    "cpu_busy_s": 0.27849679870076377,
+    "cpu_free_s": 0.00423026078055555,
+    "gpu_busy_s": 0.0042302607805555555,
+    "gpu_idle_on_s": 0.0019850638860442267,
+    "err_sum": 3.2495857747395838,
+    "n_wake": 5,
+    "n_gate": 5,
+    "wait_levels": [],
+    "idle_state": 0,
+    "memories": [
+     "ssram",
+     "tcm"
+    ],
+    "memories_retained": [],
+    "mem_extra_groups": {},
+    "gated": true,
+    "mem_gate_cycles": {
+     "ssram": 5
+    },
+    "edp_Js": 0.00039429723156419734
+   },
+   "rows": [
+    {
+     "step": "s0_strided_slice",
+     "variant": "gpu_copy",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": true,
+     "gate_after": false
+    },
+    {
+     "step": "s1_resize_bilinear",
+     "variant": "gpu_resize",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": true
+    },
+    {
+     "step": "s2_lut",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s3_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s4_depthwise_conv_2d",
+     "variant": "gpu_g1",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": true,
+     "gate_after": true
+    },
+    {
+     "step": "s5_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s6_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": true,
+     "gate_after": true
+    },
+    {
+     "step": "s7_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s8_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": true,
+     "gate_after": true
+    },
+    {
+     "step": "s9_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s10_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s11_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s12_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": true,
+     "gate_after": true
+    },
+    {
+     "step": "s13_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s14_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s15_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s16_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s17_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s18_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s19_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s20_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s21_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s22_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s23_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s24_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s25_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s26_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s27_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s28_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s29_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s30_average_pool_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s31_reshape",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s32_fully_connected",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s33_softmax",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    }
+   ],
+   "copies": [
+    {
+     "before_step": "s2_lut",
+     "from_step": "s1_resize_bilinear",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 27648
+    },
+    {
+     "before_step": "s4_depthwise_conv_2d",
+     "from_step": "s3_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s5_conv_2d",
+     "from_step": "s4_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s6_depthwise_conv_2d",
+     "from_step": "s5_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 36864
+    },
+    {
+     "before_step": "s7_conv_2d",
+     "from_step": "s6_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s8_depthwise_conv_2d",
+     "from_step": "s7_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s9_conv_2d",
+     "from_step": "s8_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s12_depthwise_conv_2d",
+     "from_step": "s11_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s13_conv_2d",
+     "from_step": "s12_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s0_strided_slice",
+     "from_step": null,
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 230400
+    }
+   ],
+   "memories_powered": [
+    "ssram",
+    "tcm"
+   ],
+   "memories_retained": [],
+   "gate_levels": null,
+   "idle_state": 0,
+   "extrapolated_steps": [],
+   "accuracy": {
+    "n": 1000,
+    "bit_exact": false,
+    "max_abs_lsb": 67,
+    "mean_abs_lsb": 6.579,
+    "top1_agree_pct": 97.6,
+    "acc_pct": 78.0,
+    "acc_ref_pct": 78.60000000000001,
+    "sim_status": "measured",
+    "split": "calibration"
+   },
+   "accuracy_test": {
+    "n": 1000,
+    "bit_exact": false,
+    "max_abs_lsb": 57,
+    "mean_abs_lsb": 5.561,
+    "top1_agree_pct": 97.7,
+    "acc_pct": 76.9,
+    "acc_ref_pct": 78.4,
+    "sim_status": "measured",
+    "split": "test"
+   },
+   "accuracy_test_within_budget": false,
+   "accuracy_check": {
+    "data": "real:coco_vww_qvga",
+    "set": "coco_vww_qvga",
+    "path": "(COCO val2017 evaluation set, not distributed)",
+    "kind": "top1",
+    "real_data": true,
+    "n": 1000,
+    "n_test": 1000,
+    "source": "COCO val2017 (all 5000 images; only 996 are in the TF minival list that the standard VWW build holds out, so most were in standard VWW training (train2014 + val2014 minus minival)), 1000 + 1000 stratified on the view label (build_calib.split_strat seed 0); label 1 = a 'person' annotation (crowd included) with segmentation area >= 0.5 % (VWW, tensorflow/models research/slim/datasets/build_visualwakewords_data_lib.py, threshold 0.005) of the region the graph's model sees",
+    "licence": "COCO val2017 images (Flickr, per-image CC licences incl. NC/ND), annotations CC BY 4.0",
+    "preprocessing": "camera frame = the largest centred 4:3 crop of the photo, PIL bilinear to 320x240 RGB888 uint8 (graph input; the graphs crop the centre 240x240, resize to 96x96 and normalise themselves). label = the VWW rule applied to that centre square (side min(H, 3W/4) of the photo; person pixels from pycocotools annToMask / its area); label 1 = person (output index 1 of both models)",
+    "min_agree_pct": 95.0,
+    "criterion": "accuracy on the real calibration split within 1 pt of the CPU path (acc_cpu - acc <= 1), and top-1 agreement with the CPU path >= 95 %",
+    "budget_pts": 1.0,
+    "split": "calibration"
+   }
+  },
+  {
+   "name": "energy_2",
+   "objectives": [
+    "energy#2"
+   ],
+   "choices": [
+    "gpu_copy",
+    "gpu_resize",
+    "cpu",
+    "cpu",
+    "gpu_g1",
+    "cpu",
+    "gpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "gpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu"
+   ],
+   "between_frames_gpu": "gated",
+   "metrics": {
+    "feasible": true,
+    "reason": "",
+    "latency_s": 0.28278515457253967,
+    "e_active_J": 0.0013949852832971649,
+    "energy_J": 0.0013949852832971649,
+    "avg_power_W": 0.004933021626986876,
+    "cpu_busy_s": 0.2785548937919841,
+    "cpu_free_s": 0.00423026078055555,
+    "gpu_busy_s": 0.0042302607805555555,
+    "gpu_idle_on_s": 0.0019850638860442267,
+    "err_sum": 3.2495857747395838,
+    "n_wake": 5,
+    "n_gate": 5,
+    "wait_levels": [],
+    "idle_state": 0,
+    "memories": [
+     "ssram",
+     "tcm"
+    ],
+    "memories_retained": [],
+    "mem_extra_groups": {},
+    "gated": true,
+    "mem_gate_cycles": {
+     "ssram": 6
+    },
+    "edp_Js": 0.0003944811289636068
+   },
+   "rows": [
+    {
+     "step": "s0_strided_slice",
+     "variant": "gpu_copy",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": true,
+     "gate_after": false
+    },
+    {
+     "step": "s1_resize_bilinear",
+     "variant": "gpu_resize",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": true
+    },
+    {
+     "step": "s2_lut",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s3_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s4_depthwise_conv_2d",
+     "variant": "gpu_g1",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": true,
+     "gate_after": true
+    },
+    {
+     "step": "s5_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s6_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": true,
+     "gate_after": true
+    },
+    {
+     "step": "s7_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s8_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": true,
+     "gate_after": true
+    },
+    {
+     "step": "s9_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s10_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s11_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s12_depthwise_conv_2d",
+     "variant": "gpu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": true,
+     "gate_after": true
+    },
+    {
+     "step": "s13_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s14_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s15_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s16_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s17_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s18_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s19_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s20_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s21_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s22_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s23_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s24_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s25_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s26_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s27_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s28_depthwise_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s29_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s30_average_pool_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s31_reshape",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "ssram",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s32_fully_connected",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s33_softmax",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    }
+   ],
+   "copies": [
+    {
+     "before_step": "s2_lut",
+     "from_step": "s1_resize_bilinear",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 27648
+    },
+    {
+     "before_step": "s4_depthwise_conv_2d",
+     "from_step": "s3_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s5_conv_2d",
+     "from_step": "s4_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s6_depthwise_conv_2d",
+     "from_step": "s5_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 36864
+    },
+    {
+     "before_step": "s7_conv_2d",
+     "from_step": "s6_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s8_depthwise_conv_2d",
+     "from_step": "s7_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s9_conv_2d",
+     "from_step": "s8_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 18432
+    },
+    {
+     "before_step": "s12_depthwise_conv_2d",
+     "from_step": "s11_conv_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s13_conv_2d",
+     "from_step": "s12_depthwise_conv_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 9216
+    },
+    {
+     "before_step": "s31_reshape",
+     "from_step": "s30_average_pool_2d",
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 256
+    },
+    {
+     "before_step": "s32_fully_connected",
+     "from_step": "s31_reshape",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 256
+    },
+    {
+     "before_step": "s0_strided_slice",
+     "from_step": null,
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 230400
+    }
+   ],
+   "memories_powered": [
+    "ssram",
+    "tcm"
+   ],
+   "memories_retained": [],
+   "gate_levels": null,
+   "idle_state": 0,
+   "extrapolated_steps": [],
+   "accuracy": {
+    "n": 1000,
+    "bit_exact": false,
+    "max_abs_lsb": 67,
+    "mean_abs_lsb": 6.579,
+    "top1_agree_pct": 97.6,
+    "acc_pct": 78.0,
+    "acc_ref_pct": 78.60000000000001,
+    "sim_status": "measured",
+    "split": "calibration"
+   },
+   "accuracy_test": {
+    "n": 1000,
+    "bit_exact": false,
+    "max_abs_lsb": 57,
+    "mean_abs_lsb": 5.561,
+    "top1_agree_pct": 97.7,
+    "acc_pct": 76.9,
+    "acc_ref_pct": 78.4,
+    "sim_status": "measured",
+    "split": "test"
+   },
+   "accuracy_test_within_budget": false,
+   "accuracy_check": {
+    "data": "real:coco_vww_qvga",
+    "set": "coco_vww_qvga",
+    "path": "(COCO val2017 evaluation set, not distributed)",
+    "kind": "top1",
+    "real_data": true,
+    "n": 1000,
+    "n_test": 1000,
+    "source": "COCO val2017 (all 5000 images; only 996 are in the TF minival list that the standard VWW build holds out, so most were in standard VWW training (train2014 + val2014 minus minival)), 1000 + 1000 stratified on the view label (build_calib.split_strat seed 0); label 1 = a 'person' annotation (crowd included) with segmentation area >= 0.5 % (VWW, tensorflow/models research/slim/datasets/build_visualwakewords_data_lib.py, threshold 0.005) of the region the graph's model sees",
+    "licence": "COCO val2017 images (Flickr, per-image CC licences incl. NC/ND), annotations CC BY 4.0",
+    "preprocessing": "camera frame = the largest centred 4:3 crop of the photo, PIL bilinear to 320x240 RGB888 uint8 (graph input; the graphs crop the centre 240x240, resize to 96x96 and normalise themselves). label = the VWW rule applied to that centre square (side min(H, 3W/4) of the photo; person pixels from pycocotools annToMask / its area); label 1 = person (output index 1 of both models)",
+    "min_agree_pct": 95.0,
+    "criterion": "accuracy on the real calibration split within 1 pt of the CPU path (acc_cpu - acc <= 1), and top-1 agreement with the CPU path >= 95 %",
+    "budget_pts": 1.0,
+    "split": "calibration"
+   }
+  }
+ ],
+ "accuracy_check": {
+  "data": "real:coco_vww_qvga",
+  "set": "coco_vww_qvga",
+  "path": "(COCO val2017 evaluation set, not distributed)",
+  "kind": "top1",
+  "real_data": true,
+  "n": 1000,
+  "n_test": 1000,
+  "source": "COCO val2017 (all 5000 images; only 996 are in the TF minival list that the standard VWW build holds out, so most were in standard VWW training (train2014 + val2014 minus minival)), 1000 + 1000 stratified on the view label (build_calib.split_strat seed 0); label 1 = a 'person' annotation (crowd included) with segmentation area >= 0.5 % (VWW, tensorflow/models research/slim/datasets/build_visualwakewords_data_lib.py, threshold 0.005) of the region the graph's model sees",
+  "licence": "COCO val2017 images (Flickr, per-image CC licences incl. NC/ND), annotations CC BY 4.0",
+  "preprocessing": "camera frame = the largest centred 4:3 crop of the photo, PIL bilinear to 320x240 RGB888 uint8 (graph input; the graphs crop the centre 240x240, resize to 96x96 and normalise themselves). label = the VWW rule applied to that centre square (side min(H, 3W/4) of the photo; person pixels from pycocotools annToMask / its area); label 1 = person (output index 1 of both models)",
+  "min_agree_pct": 95.0,
+  "criterion": "accuracy on the real calibration split within 1 pt of the CPU path (acc_cpu - acc <= 1), and top-1 agreement with the CPU path >= 95 %",
+  "budget_pts": 1.0,
+  "split": "calibration"
+ },
+ "warnings": [
+  "plan cpu_free: on the held-out test split (1000 samples, not used to choose plans) it does not meet the criterion: accuracy 76.30 % vs CPU 78.40 % (loss 2.10 pt > 1 pt); it passed on the calibration split, so its accuracy cost on new data may exceed the budget",
+  "plan cpu_free_2: on the held-out test split (1000 samples, not used to choose plans) it does not meet the criterion: accuracy 76.40 % vs CPU 78.40 % (loss 2.00 pt > 1 pt); it passed on the calibration split, so its accuracy cost on new data may exceed the budget",
+  "plan energy: on the held-out test split (1000 samples, not used to choose plans) it does not meet the criterion: accuracy 76.90 % vs CPU 78.40 % (loss 1.50 pt > 1 pt); it passed on the calibration split, so its accuracy cost on new data may exceed the budget",
+  "plan energy_2: on the held-out test split (1000 samples, not used to choose plans) it does not meet the criterion: accuracy 76.90 % vs CPU 78.40 % (loss 1.50 pt > 1 pt); it passed on the calibration split, so its accuracy cost on new data may exceed the budget"
+ ]
+}

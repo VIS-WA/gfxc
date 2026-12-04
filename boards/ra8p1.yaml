@@ -1,0 +1,99 @@
+# gfxc board descriptor: Renesas EK-RA8P1 (Cortex-M85) + TES D/AVE 2D ("DRW").
+# Leaf = {value, src, status}; status M measured | D documented | I inferred | U unknown (value null, see unknowns).
+# src: F-/E-/D- ids are keys of the authors' measurement notes; UM = RA8P1 User's Manual Rev.1.30 ch. 63,
+# DRV = TES Dave2D driver source.
+schema: gfxc-board/0
+board: ra8p1
+title: Renesas EK-RA8P1 (Cortex-M85) + D/AVE 2D
+cpu:
+  core: {value: cortex-m85, src: "board documentation", status: D}
+  clock_hz: {value: [96.0e6, 1.0e9], src: "(CPUCLK=ICLK=96 MHz, or CPUCLK 1 GHz / ICLK 250 MHz)", status: M}
+engine:
+  name: {value: dave2d, src: "unpublished record", status: M}
+  rev: {value: "0x0fbe0107 D/AVE 2DT-S 1.7, Dave2D pack 3.8.0", src: "unpublished record", status: M}
+  clock_hz: {value: [96.0e6, 250.0e6], src: "(DRW runs on ICLK); 250 MHz documented max", status: M}
+  wait: {value: irq, src: "runtime/dave/gfx_dave.c gfx_cl_wait_wfi: list waits sleep (WFI / CPU Deep Sleep, wait levels) until the DRW interrupt", status: D}
+lanes:
+  per_pixel: {value: [4, 1], src: "(ARGB8888 or A8 framebuffer)", status: M}
+  bits: {value: 8, src: "UM p3695", status: D}
+  signed: {value: false, src: "UM p3695; signed via P/N planes + CPU combine", status: D}
+primitives:
+  P.copy: {value: true, src: "UM p3695, p3719; copy-pass speed", status: M}
+  P.fill: {value: true, src: "(textured clear)", status: M}
+  P.resample: {value: true, src: "UM p3719, p3701 (nearest, per-axis linear); (bilinear 2:1 run on the board)", status: M}
+  P.transform: {value: true, src: "UM p3719 (affine, mirror); translate only used", status: D}
+  P.blend: {value: true, src: "unpublished record", status: M}
+  P.lut: {value: true, src: "(256-entry CLUT, 0/65,536)", status: M}
+  P.cconv: {value: false, src: "UM p3695, p3720-3721 (pixel-format repack only)", status: I}
+  P.rop: {value: partial, src: "(equality colour key, D); max/min via satsub", status: M}
+  P.raster: {value: true, src: "DRV dave_driver.h:599-611", status: D}
+  P.dma2d: {value: false, src: "no separate unit; copy pass is the move (UM p3719)", status: D}
+caps:
+  blend.add: {value: sat255, src: "MAC at c=255 = min(255, d+x), measured; texop-copy path I (verify K5)", status: M}
+  blend.mul_const.rule: {value: floor_div255, src: "(floor(x*c/255), 262,144 cases)", status: M}
+  blend.mul_const.per_lane: {value: true, src: "(texop constants per channel)", status: D}
+  blend.mul_tensor.rule: {value: false, src: "(no src/dst-colour factor)", status: D}
+  blend.complement: {value: inv255, src: "(texop invert (255,0) = 255 - x, all (c1,c2) pairs exact)", status: M}
+  blend.satsub: {value: sat0_sub, src: "(invert, add, invert: 0/262,144)", status: M}
+  blend.satsub_passes: {value: 3, src: "unpublished record", status: M}
+  blend.acc_bits: {value: 8, src: "(saturates at 255)", status: M}
+  texop.rule: {value: texop_lerp_trunc0, src: "(c1 + trunc0(x*(c2-c1)/255), 67,108,864 cases)", status: M}
+  lut.entries: {value: 256, src: "unpublished record", status: M}
+  lut.entry_bits: {value: 32, src: "(ARGB8888)", status: D}
+  lut.side: {value: input, src: "unpublished record", status: D}
+  lut.index_map: {value: identity, src: "(table[index] exact)", status: M}
+  resample.filters: {value: [nearest, linear_u, linear_v], src: "UM p3719, p3701", status: D}
+  resample.rule: {value: dave_bl2_2to1, src: "(2:1 at coordinate 2k + 0.5: per-axis floor((p+q)/2), 65,536 pairs x 4 lanes each axis; weight = fraction >> 8, floor((a(256-w)+bw)/256)); (2-D: u first, 8-bit intermediate)", status: M}
+  resample.step: {value: "1/16 px destination, 16.16 texture step", src: "DRV dave_blit.c:532,537", status: D}
+  resample.point_decimation_exact: {value: true, src: "(2:1 phases (0,0) (1,1) (0,1), 4:1 phase 3: 0/32,768 lanes each)", status: M}
+  cconv.modes: {value: [], src: "verify person detection: RGB-to-grey CPU-only on D/AVE", status: I}
+  compare.kind: {value: [satsub_minmax, colorkey_equal], src: "max/min by algebra over measured satsub + add; colour key (D); composed max/min measured exact 0/262,144", status: M}
+  format.rgb565_read: {value: null, src: "D/AVE RGB565 texture expansion not stated in UM p3720 and not measured", status: U}
+limits:
+  max_w: {value: 2048, src: "unpublished record", status: D}
+  max_h: {value: 1024, src: "unpublished record", status: D}
+  align_bytes: {value: null, src: "base-address alignment not found in UM or driver", status: U}
+  same_memory: {value: null, src: "only on-chip SRAM measured", status: U}
+  cache_maintenance: {value: true, src: "(clean/invalidate D-cache around GPU buffers)", status: M}
+  sdram_usable: {value: false, src: "(SDRAM self-test failed in the project build)", status: M}
+  address_sensitivity_pct: {value: [4, 11], src: "(SRAM buffer address)", status: M}
+  wrap_pow2: {value: true, src: "unpublished record", status: D}
+cost:   # seed values; the profiler overwrites them. [SRAM wait 0, wait 1]
+  px_clk.mac_argb8888: {value: [3.402, 3.965], src: "unpublished record", status: M}
+  px_clk.copy: {value: [1.378, 1.878], src: "(no dst read)", status: M}
+  px_clk.mac_a8: {value: [1.597, 1.737], src: "unpublished record", status: M}
+  op_fixed_clk: {value: 24, src: "(256 1x1 blits)", status: M}
+  record_cpu_cycles: {value: [730, 790], src: "(d2 API, per blit)", status: M}
+  record_bytes: {value: null, src: "not measured", status: U}
+  cpu_kernels: {value: null, src: "profiler M2", status: U}
+energy: # 96 MHz, MCU rail P3V3_MCU through R3 (JS320); planner values: gfxc/boards/energy/ra8p1_measured.yaml
+  gpu_idle_mw: {value: 1.34, src: "(DRW opened, module clock on, CPU WFI; A/B vs module-stopped)", status: M}
+  gpu_busy_mw: {value: 13.9, src: "(64x64 ARGB MAC list back to back over the WFI floor, DRW idle included)", status: M}
+  cpu_busy_mw: {value: 15.2, src: "(busy loop over the WFI floor 94.5 mW)", status: M}
+memory: # placeable memories (planner capacity): linker region length, and the bytes the firmware holds there
+        # whatever the plan; link maps of gfxc cross builds (MNIST CNN cpu_only / latency, /tmp/cap_a1_r8*/) at 4567157
+  dtcm:
+    capacity_bytes: {value: 131072, src: "boards/renesas_ra8p1/ (DTCM_LENGTH 0x20000; script/fsp.ld, also used by profiler/Makefile:53)", status: D}
+    reserved_bytes: {value: 0, src: "link map: __dtcm_zero$$ = gfxc_arena_cpu + gfx_scratch exactly (nothing else in DTCM); the CMSIS-NN scratch gfx_scratch (section .dtcm via GFX_CPU_MEM) is per model: gfxc.codegen.cost.cpu_scratch_reserved adds it", status: M}
+  sram:
+    capacity_bytes: {value: 1916928, src: "boards/renesas_ra8p1/ (RAM_LENGTH 0x1d4000)", status: D}
+    reserved_bytes: {value: 284672, src: "heap 262144 (ra_cfg/fsp_cfg/bsp/bsp_cfg.h:32 BSP_CFG_HEAP_BYTES, D/AVE display lists) + main stack 16384 (bsp_cfg.h:31) + runtime/BSP statics 2048 (1608 B measured: list pool, conv instances, newlib, BSP) + 4096 per-plan allowance (88 B per GPU conv step instance, list pool beyond 64 lists, board-harness output buffer)", status: M}
+    # (M28): the BSP heap held in reserved_bytes; the D/AVE driver takes every list's display-list pages from it.
+    # A plan whose lists need more (gfxc.codegen.alloc.dave_heap: measured per-list / per-page bytes, x 1.10 + 16 KB)
+    # links a larger heap (generated board Makefile HEAP_<plan>, cfg/bsp_cfg.h) and the capacity check counts it.
+    engine_heap_bytes: {value: 262144, src: "ra_cfg/fsp_cfg/bsp/bsp_cfg.h:32 BSP_CFG_HEAP_BYTES; per-plan size: gfxc.codegen.alloc.dave_heap", status: D}
+    # the D/AVE runs a conv list up to x1.10 slower when its input planes (read through the DRW texture port
+    # DRW0BI) and its accumulators (read-modify-written through the data port DRW1BI) sit behind the same SRAM slave
+    # port (LG grid..). SRAM0..3 are slaves S0BI..S3BI; each also serves one piece of the
+    # ECC area, which is plain RAM while ECC is off (UM R01UH1064EJ0130 Table 59.1 p3536, sec 15 memory map p590).
+    # The generated code pins the accumulator arena in one slave region above the image (gfxc_model.h GFXC_ACC_ADDR).
+    base_address: {value: 570425344, src: "memory_regions.ld RAM_START 0x22000000", status: D}
+    # [start, bytes, slave port]: S0 0x22000000 + ECC piece 0x221A0000, S1 0x22080000 + 0x221B0000, S2 0x22100000 +
+    # 0x221C0000, S3 0x22180000 (128 KB) + 0x221D0000 (16 KB)
+    slave_regions: {value: [[570425344, 524288, 0], [570949632, 524288, 1], [571473920, 524288, 2], [571998208, 131072, 3], [572129280, 65536, 0], [572194816, 65536, 1], [572260352, 65536, 2], [572325888, 16384, 3]], src: "UM R01UH1064EJ0130 p3536 Table 59.1 (SRAM0-3 and ECC regions), p590 bus slave map (S0BI-S3BI address ranges); LG: accumulators at 0x22180100 (S3) run as split as 0x22100100 (S2)", status: D}
+unknowns:
+  - caps.format.rgb565_read
+  - limits.align_bytes
+  - limits.same_memory
+  - cost.record_bytes
+  - cost.cpu_kernels

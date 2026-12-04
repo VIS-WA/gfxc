@@ -1,0 +1,168 @@
+# gfxc board descriptor (schema gfxc-board/1, two engines): ST NUCLEO-N657X0-Q (STM32N657X0H3Q, Cortex-M55),
+# GPU2D (NeoChrom, Think Silicon NEMA core via ST's binary NemaGFX) + DMA2D. STM32N6 plan
+# scaffolding, (both engines are planner choices).
+# A regular board: `--board stm32n6`; default clock 96 MHz (cost table stm32n6_96m, cost.BOARDS), 600 MHz via `--clock 600m`.
+# Rule: nothing is copied from apollo4p.yaml without an N6 measurement (plan s7); every unmeasured engine value is
+# U (null) or D (documented) until / the profiler set it. The first unit (gpu2d) is the primary engine.
+# Images up to wait by polling only and read results over SWD: WFI kills SWD in development boot, so
+# cpu_free on the N6 is modelled, not measured, until the sleep waits are measured separately.
+schema: gfxc-board/1
+board: stm32n6
+title: ST NUCLEO-N657X0-Q (STM32N657, Cortex-M55) + GPU2D NeoChrom + DMA2D, two engines (GPU2D primary, DMA2D unit), some engine values still unmeasured
+cpu:
+  core: {value: cortex-m55, src: "(probe-rs: Cortex-M55 r1p1); DS14791 p.1", status: M}
+  clock_hz: {value: [96.0e6, 600.0e6], src: "(96 MHz cross-board, 600 MHz native at VOS low); reset clock HSI 64 MHz / HCLK 32 MHz; PLL set-ups not yet measured", status: D}
+  # the PLL runs from the HSI, so the CPU clock is 1.19 % (96) / 1.14 % (600 MHz) slow against the JS320 time
+  # base. Cost tables stay in cycles; this value converts cycles to seconds only for energy / wall time.
+  clock_hz_actual: {value: [94.8595e6, 593.154e6], src: "(P4 runs: cpu_hz_actual = nominal x (1 - 0.01188) at 96 MHz, x (1 - 0.01141) at 600 MHz; wall-clock check 1.2-1.5 %)", status: M}
+  nn_library: {value: cmsis-nn-mve, src: "plan (CMSIS-NN Helium, -mcpu=cortex-m55, sources as boards/renesas_ra8p1/)", status: I}
+  wait_wfi_level: {value: null, src: "design notes: WFI wait level row; sleep waits measured separately later. In development boot __WFI kills SWD and NRST recovery wipes AXISRAM, so /profiler images poll", status: U}
+energy:   # P4 (G2 power rig, U3: no-solder 5 V series first); nothing measured.
+  # L1 assumption (design notes): GPU2D and DMA2D variants share the board's ONE engine power state
+  # (one gate, one idle power: both engine clocks enabled together; conservative for energy). P4 measures each
+  # engine's clock-enabled idle power; the C1/C3 note says whether they differ enough to need L2 (per-engine states).
+  engine_power_state: {value: shared, src: "/ plan s4 level L1: one gpu_on state and gate for both units; per-engine idle power measured in P4 decides L2", status: D}
+  gpu_idle_mw: {value: null, src: "P4: both engine clocks enabled, idle (L1 shared engine power state)", status: U}
+  # (C stage 1): idle power of the engine clocks a plan enables, by the plan's engine set (G = GPU2D only, D =
+  # DMA2D only, GD = both), whole-board 5 V increments over the spinning CPU with both clocks off, [96, 600 MHz]; one
+  # value per plan (cost.n6_engine_idle_w), not per step (L1.5: per-engine gating between steps stays L2)
+  engine_idle_mw: {value: {G: [1.115, 3.307], D: [0.830, 2.132], GD: [1.335, 4.021]}, src: "(P4, se ~0.06 mW, repeats within 0.09 / 0.27 mW)", status: M}
+  gpu_busy_mw: {value: null, src: "P4: per-engine busy power as per-variant power", status: U}
+  cpu_busy_mw: {value: null, src: "P4", status: U}
+memory:   # development boot, whole image in SRAM (plan A3); AXISRAM3-6 powered off at reset (BRINGUP_PLAN s3)
+  axisram1:
+    capacity_bytes: {value: 1048576, src: "(AXISRAM1 1024 KB)", status: D}
+    reserved_bytes: {value: 483328, src: "board program sys/gfxc_n6.ld: the engine-visible arena region ARN starts at 0x34064000, so the 400 KB FLEXRAM part 0x34000000-0x34064000 (409600 B) is not an arena memory (it is the separate CPU-only memory flexram below) + the default NemaGFX pool 65536 B (.nemapool, engine_heap_bytes) + 8192 B allowance for the runtime's GFX_GPU_MEM statics (identity palette, DMA2D op pool) in .gpu", status: D}
+    engine_heap_bytes: {value: 65536, src: "board program src/nema_hal_n6.h NEMA_POOL_SIZE default 64 KB = generated N6 Makefile VMEM ?= 0x10000; per-plan size: gfxc.codegen.alloc.nema_vmem (model of the Apollo4 library's 1 KB chunks; the N6 library's allocator is not disassembled, the margin + slack cover it until the board's pool high-water mark is compared, C3)", status: I}
+  # the FLEXRAM part of AXISRAM1 below the engine arenas (): not a planner memory (no cost rows, not in
+  # cost.BOARDS cpu_mems); the RAM-only image's second load region for CPU weight tables that do not fit the AXISRAM2
+  # application window, and the home of the caller's run(in, out) buffers (gfxc.pipeline RAM_IMAGE, io_misfit)
+  flexram:
+    capacity_bytes: {value: 409600, src: "(FLEXRAM <= 400 KB); board program sys/gfxc_n6.ld FLX 0x34000000-0x34064000 (section .flexconst)", status: D}
+    reserved_bytes: {value: 0, src: "board program sys/gfxc_n6.ld: FLX holds only .flexconst (generated weight tables, the board harness input)", status: D}
+  axisram2:
+    capacity_bytes: {value: 1048576, src: "(AXISRAM2 1024 KB; FSBL template code 0x34180400 255K, data 0x341C0000 256K)", status: D}
+    reserved_bytes: {value: null, src: "link map of the board program (result block 4 KB at 0x341C0000, n6smoke)", status: U}
+  # CPU-only memory: neither engine reaches it (GPU2D: limits.engine_memories; DMA2D: TEIF), so
+  # the cost tables hold engine rows for axisram1 only and the planner copies a DTCM tensor into AXISRAM1 before an
+  # engine step (cost.BOARDS stm32n6 cpu_mems [axisram1, dtcm]: the generated CPU arena GFX_CPU_MEM).
+  dtcm:
+    capacity_bytes: {value: 131072, src: "stm32n657xx.h:3014 (cmsis-device-n6) DTCM_BASE_NS 'DTCM from 128 KB up to 256 KB': reset size 128 KB (SYSCFG CM55TCMCR CFGDTCMSZ not changed by the board program); CPU activations there in the rows", status: D}
+    reserved_bytes: {value: null, src: "board program link map: sys/gfxc_n6.ld places nothing in DTCM yet (its .cpu arena section is in AXISRAM1); board-program step", status: U}
+engines:
+  gpu2d:
+    engine:
+      name: {value: nema_pico, src: "plan MNIST CNN confirmed by: every op of the runtime set equals gfxc/sim/nema.py on the default ROP path; NEMA register map, library NemaGFX_NemaP_m55_r01", status: M}
+      rev: {value: "NemaGFX 1.4.17 cortex_m55 gcc hard-float (ST GitHub x-cube-n6-ai-visual-object-tracking@38ecff6)", src: "unpublished record", status: D}
+      clock_hz: {value: [96.0e6, 400.0e6], src: "paired with cpu.clock_hz [96, 600] MHz: the AXI / sys bus clock of each point (96 -> 96, 600 -> 400 MHz, clock.c of, RCC read back); inferred: engine list cycles scale 96 -> 600 MHz CPU like the bus 96 -> 400 MHz (455k -> 682k CPU cycles); design notes asks the cost rows to carry it", status: I}
+      wait: {value: poll, src: "design notes: polled waits only in -and profiler images", status: D}
+    lanes:
+      per_pixel: {value: [4, 1], src: "DS14791 p.52-53 formats incl. ARGB8888 and L8/A8", status: D}
+      bits: {value: 8, src: "(8-bit formats)", status: D}
+      signed: {value: false, src: "unpublished record", status: I}
+    primitives:
+      P.copy: {value: true, src: "(texture mapping, command lists)", status: D}
+      P.fill: {value: true, src: "unpublished record", status: D}
+      P.resample: {value: true, src: "(bilinear or point sampling)", status: D}
+      P.transform: {value: true, src: "(texture mapping)", status: D}
+      P.blend: {value: true, src: "(programmable blending modes); rule:", status: D}
+      P.lut: {value: true, src: "(LUT L8 and L8->RGBA exact, nibble-swapped index map)", status: M}
+      P.cconv: {value: partial, src: "RGB565 -> L8 luma as the Apollo rule (0 mismatches); no RGB24 sources", status: M}
+      P.rop: {value: partial, src: "sat-sub / complement recipes exact; the runtime keeps the default ROP-blender path", status: M}
+      P.raster: {value: true, src: "NemaGFX nema_graphics.h raster calls (public header)", status: D}
+      P.dma2d: {value: false, src: "the separate DMA2D engine is unit dma2d", status: D}
+    caps:
+      blend.add: {value: sat255, src: "(ADD 0 mismatches vs gfxc/sim/nema.py, ROP path)", status: M}
+      blend.mul_const.rule: {value: shr8_cplus1, src: "(x*(c+1))>>8 exhaustive 0/16.7M L8, 0/16.7M RGBA, 0/50.3M L8->RGBA, default ROP-blender path only (NO_USE_ROPBL is +-1 off); 64/96/600 MHz identical", status: M}
+      blend.mul_tensor.rule: {value: null, src: "not in the set (no recipe uses it on this board yet)", status: U}
+      blend.mul_const.per_lane: {value: true, src: "(MACR: per-lane coefficient 0x3A7F0C91 exact)", status: M}
+      blend.acc_bits: {value: 8, src: "(exhaustive MAC saturates at 255 per lane)", status: M}
+      blend.satsub_passes: {value: 3, src: "(SATSUB recipe of runtime/nema gfx_nema.c satsub_into exact)", status: M}
+      blend.signed_combine_passes: {value: null, src: "GPU-native P-N combine (Apollo) not run on the N6", status: U}
+      lut.entries: {value: 256, src: "(all 256 indices)", status: M}
+      lut.entry_bits: {value: 32, src: "(RGBA8888 palettes, L8 -> RGBA exact)", status: M}
+      lut.side: {value: input, src: "unpublished record", status: M}
+      resample.filters: {value: [nearest, bilinear], src: "(BL2 bilinear 2:1, PS2 point 2:1, DEC phases exact)", status: M}
+      resample.step: {value: "float rectangle, 1/16 weights", src: "as the NEMA model (inferred; only 2:1 measured)", status: I}
+      resample.point_sample_model: {value: "floor(rx + (x + 0.5 - ox) * rw / W) + bind offset", src: "(decimation phases by texture base shift equal the NEMA model)", status: M}
+      cconv.modes: {value: [luma_2_5_1_shr3], src: "(RGB565 -> L8 and RGBA -> L8 copies exact vs the NEMA model)", status: M}
+      compare.kind: {value: [satsub_minmax], src: "max / min as sat-sub + add passes; both passes exact, the composed recipe not run on the N6", status: I}
+      blend.complement: {value: inv255, src: "(COMP 0 mismatches)", status: M}
+      blend.satsub: {value: sat0_sub, src: "(SATSUB recipe 0 mismatches)", status: M}
+      lut.index_map: {value: nibble_swap, src: "(LUT L8 and L8->RGBA with nibble-swapped palettes 0 mismatches, straight palettes differ; as Apollo4)", status: M}
+      resample.rule: {value: w4_7_9_2to1, src: "(BL2 2:1 bilinear 0 mismatches vs the NEMA model)", status: M}
+      resample.point_decimation_exact: {value: true, src: "(DEC phases and PS2 point 2:1 0 mismatches)", status: M}
+      format.rgb565_read: {value: bit_replicate, src: "(RGB565 -> RGBA / L8 0 mismatches vs the NEMA model)", status: M}
+      format.rgb24_read: {value: false, src: "NEMA_RGB24 sources read wrong bytes (pixel x -> byte offsets 0,0,8,16,24,...); RGB888 work goes to DMA2D PFC", status: M}
+    limits:
+      max_w: {value: 2048, src: "source textures exact to 2048 px wide, wrong from 2049 (copy, LUT); destinations to 16384", status: M}
+      max_h: {value: 2048, src: "source textures exact to 2048 rows, wrong from 2049 (copy, MAC); destinations to 32767", status: M}
+      align_bytes: {value: 4, src: "RGBA sources and destinations at 4-byte offsets exact (copy / add / MAC), L8 any offset", status: M}
+      cl_align_bytes: {value: 8, src: "(CL_ALIGNMENT_MASK 0x7)", status: D}
+      same_memory: {value: false, src: "AXISRAM1 <-> AXISRAM2 mixed copy and MAC exact (16 / 64 px)", status: M}
+      engine_memories: {value: [axisram1, axisram2], src: "AHBSRAM1 raises the GPU2D error interrupt; DTCM not reached (DMA2D: TEIF on DTCM / AHBSRAM)", status: M}
+      list_wait_s: {value: 1.0, src: "runtime/nema/gfx_nema.c GFX_NEMA_WAIT_MS default, N6 branch (DWT-timed polled wait)", status: D}
+      lut_align_bytes: {value: 4, src: "(palettes at 4..48-byte offsets exact; 64 B is the Apollo cache-line choice for speed, unmeasured here)", status: M}
+      cl_align_checked: {value: true, src: "CL buffer 8-byte aligned ok, 4-byte -> NEMA INVALID_SRC_TEX (as)", status: M}
+      wrap_pow2: {value: null, src: "not probed", status: U}
+      free_zero_padding: {value: null, src: "not probed", status: U}
+      lut_index_not_tcm: {value: false, src: "Apollo4 TCM rule; the N6 GPU2D arena is AXISRAM1 (DTCM reach:)", status: I}
+    cost:
+      record_cpu_cycles: {value: null, src: "profiler (GPU2D lists image)", status: U}
+      cpu_kernels: {value: null, src: "CPU baselines", status: U}
+  dma2d:
+    engine:
+      name: {value: dma2d, src: "STM32N6 HAL DMA2D", status: D}
+      rev: {value: "STM32N657 DMA2D (HAL stm32n6xx_hal_dma2d)", src: "unpublished record", status: D}
+      clock_hz: {value: null, src: "DMA2D bus clock at the 96 / 600 MHz points: with the PLL set-up (plan U2); at reset HCLK 32 MHz", status: U}
+      wait: {value: poll, src: "(polled TCIF); design notes polled waits only", status: M}
+    lanes:
+      per_pixel: {value: [4, 3, 2], src: "(outputs ARGB8888, RGB888, RGB565, ARGB1555, ARGB4444; no 1-byte output)", status: D}
+      bits: {value: 8, src: "unpublished record", status: D}
+      signed: {value: false, src: "unpublished record", status: D}
+    primitives:
+      P.copy: {value: true, src: "(copy 8888 / 565, offset copy exact)", status: M}
+      P.fill: {value: true, src: "(R2M fill 8888 / 565 exact)", status: M}
+      P.resample: {value: false, src: "(no scale or rotate)", status: D}
+      P.transform: {value: false, src: "unpublished record", status: D}
+      P.blend: {value: true, src: "(4 blend modes exact with floor(x/255))", status: M}
+      P.lut: {value: partial, src: "(CLUT on L8 / L4 inputs, ARGB8888 or RGB888 entries; outputs >= 2 bytes):", status: D}
+      P.cconv: {value: true, src: "(PFC 8888<->565, 8888->888, A8->8888 exact; 565->8888 bit replication)", status: M}
+      P.rop: {value: false, src: "(no ROP)", status: D}
+      P.raster: {value: false, src: "rectangles only", status: D}
+      P.dma2d: {value: true, src: "unpublished record", status: D}
+    caps:
+      blend.add: {value: false, src: "(source-over blend only; no saturating add, plan CIFAR-10 CNN)", status: D}
+      blend.mul_const.rule: {value: false, src: "no constant MAC; constant scale only as a blend toward a fixed colour (plan s3b, gpu_lerp pattern)", status: D}
+      blend.lerp.rule: {value: lerp_floor255, src: "fixed FG alpha a over an opaque BG = floor((a*fg + (255-a)*bg)/255), alpha 255, 0/16,777,216 per lane in M2M_BLEND REPLACE, BLEND_FG and BLEND_BG at 64 and 600 MHz (gfxc.rules.lerp_floor255); general blend differs only at FG alpha 0 + BG alpha 0 (RGB 0xFFFFFF)", status: M}
+      lut.entries: {value: 256, src: "(256-entry CLUT)", status: D}
+      lut.index_map: {value: identity, src: "(CLUT ARGB / RGB888, identity and random tables, all 256 indices exact)", status: M}
+      format.rgb565_read: {value: bit_replicate, src: "(RGB565 -> ARGB8888 by bit replication)", status: M}
+    limits:
+      max_w: {value: 16383, src: "(PL = 16383 fill / copy exact; NLR.PL 14 bits, stm32n6xx_hal_dma2d.h:614)", status: M}
+      max_h: {value: 65535, src: "(NL = 65535 fill exact; NLR.NL 16 bits)", status: M}
+      align_bytes: {value: 4, src: "ARGB8888 src/dst and the CLUT 4-byte aligned, RGB565 2, RGB888 1 (misaligned: CEIF config error, no output)", status: M}
+      engine_memories: {value: [axisram1, axisram2, axisram3], src: "M2M ARGB8888 to and from AXISRAM1/2/3 works; AHBSRAM1 and DTCM give TEIF", status: M}
+      in_place: {value: partial, src: "in-place lerp, copy and shrinking PFC exact; growing PFC (RGB565 -> ARGB8888) in place wrong", status: M}
+      clut_load_before_start: {value: true, src: "a CLUT load started back to back with the transfer gives a config error; wait for the CLUT load", status: M}
+      list_wait_s: {value: 1.0, src: "as gpu2d (runtime bounded wait), to confirm in", status: I}
+    cost:
+      px_clk.default: {value: 0.667, src: "ARGB ops 4.49 CPU cycles / px at CPU 600 / HCLK 200 MHz = 1.5 HCLK cycles / px (0.667 px per HCLK cycle); 3.00 CPU cycles / px at CPU 64 / HCLK 32; cost rows results/ {64,96,600}_rows.yaml", status: M}
+      op_fixed_cpu_cycles: {value: [54, 80], src: "(fixed 54-80 CPU cycles per op at the reset clock, 224 for ->888)", status: M}
+      cpu_kernels: {value: null, src: "CPU baselines", status: U}
+unknowns:
+  - engines.gpu2d.caps.blend.signed_combine_passes
+  - engines.gpu2d.limits.wrap_pow2
+  - engines.gpu2d.limits.free_zero_padding
+  - cpu.wait_wfi_level
+  - energy.gpu_idle_mw
+  - energy.gpu_busy_mw
+  - energy.cpu_busy_mw
+  - memory.axisram1.reserved_bytes
+  - memory.axisram2.reserved_bytes
+  - memory.dtcm.reserved_bytes
+  - engines.gpu2d.caps.blend.mul_tensor.rule
+  - engines.gpu2d.cost.record_cpu_cycles
+  - engines.gpu2d.cost.cpu_kernels
+  - engines.dma2d.engine.clock_hz
+  - engines.dma2d.cost.cpu_kernels

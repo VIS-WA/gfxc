@@ -1,0 +1,95 @@
+# gfxc board descriptor: Ambiq Apollo4 Plus EVB, Cortex-M4F + NEMA pico 2.5D GPU.
+# Every leaf is {value, src, status}. status: M measured on the board | D documented (header, manual, driver)
+# | I inferred | U unknown (value null; listed under `unknowns`, treated as unavailable in exact mode).
+# src: F-/D-/L-/E- ids are keys of the authors' measurement notes; PROTO/RES = the authors' board prototype notes,
+# NEMA-H = AmbiqSuite R4.3.0 NemaGFX_SDK/include/tsi/NemaGFX headers. Correct a value here, nowhere else.
+schema: gfxc-board/0
+board: apollo4p
+title: Ambiq Apollo4 Plus EVB (Cortex-M4F) + NEMA pico
+cpu:
+  core: {value: cortex-m4f, src: "board documentation", status: D}
+  clock_hz: {value: 96.0e6, src: "(all comparisons at 96 MHz LP)", status: M}
+engine:
+  name: {value: nema_pico, src: "unpublished record", status: D}
+  rev: {value: "AmbiqSuite R4.3.0 binary library", src: "unpublished record", status: D}
+  clock_hz: {value: 96.0e6, src: "(fixed, independent of CPU mode)", status: M}
+  wait: {value: irq, src: "runtime/nema/gfx_nema.c gfx_cl_wait_wfi: CPU in WFI (NORMAL sleep) until NEMA_STATUS idle; the generated code waits with gfx_cl_wait_wfi", status: D}
+lanes:
+  per_pixel: {value: [4, 1], src: "(RGBA8888 = 4 lanes, L8/A8 = 1)", status: M}
+  bits: {value: 8, src: "unpublished record", status: M}
+  signed: {value: false, src: "catalogue s3 (offset form x^0x80, identity)", status: M}
+primitives:
+  P.copy: {value: true, src: "PROTO:16-17", status: M}
+  P.fill: {value: true, src: "unpublished record", status: M}
+  P.resample: {value: true, src: "(2:1 bilinear measured; other ratios inferred)", status: M}
+  P.transform: {value: true, src: "PROTO:18, RES:89 (rot90, quad)", status: M}
+  P.blend: {value: true, src: "RES:16", status: M}
+  P.lut: {value: true, src: ", RES:13", status: M}
+  P.cconv: {value: partial, src: ", RES:19 (fixed RGB->L8 luma only)", status: M}
+  P.rop: {value: partial, src: "(max/min via satsub, measured); colour key NEMA-H nema_blender.h:73,78,79 (D)", status: M}
+  P.raster: {value: true, src: "NEMA-H nema_graphics.h:229-650", status: D}
+  P.dma2d: {value: false, src: "no separate unit; strided blit is the move (PROTO:180)", status: D}
+caps:
+  blend.add: {value: sat255, src: "RES:16, (sat(d+s) = __UQADD8)", status: M}
+  blend.mul_const.rule: {value: shr8_cplus1, src: "((x*(c+1))>>8, 8,192 cases)", status: M}
+  blend.mul_const.per_lane: {value: true, src: "(nema_set_const_color per channel)", status: M}
+  blend.mul_tensor.rule: {value: shr8_splus1, src: "(((s+1)*d)>>8, 0 mismatches)", status: M}
+  blend.complement: {value: inv255, src: "PROTO:171-177 (255-d on 256 values)", status: M}
+  blend.satsub: {value: sat0_sub, src: "PROTO:171-177 (65,536 pairs)", status: M}
+  blend.satsub_passes: {value: 3, src: "(C(sat(C(a)+b)))", status: M}
+  blend.acc_bits: {value: 8, src: "(P and N saturate independently)", status: M}
+  blend.signed_combine_passes: {value: 13, src: "(GPU-native P-N combine, bit-exact)", status: M}
+  lut.entries: {value: 256, src: "unpublished record", status: M}
+  lut.entry_bits: {value: 32, src: "(RGBA8888 palette)", status: M}
+  lut.side: {value: input, src: "unpublished record", status: M}
+  lut.index_map: {value: nibble_swap, src: "(index 16 -> entry 1)", status: M}
+  resample.filters: {value: [nearest, bilinear], src: "(bilinear 2:1); point sampling", status: M}
+  resample.rule: {value: w4_7_9_2to1, src: "(2:1 only; other ratios unknown)", status: M}
+  resample.step: {value: "float rectangle, 1/16 weights", src: "catalogue s3 (weight step inferred)", status: I}
+  resample.point_decimation_exact: {value: true, src: "(2:1 and 4:1 point-sampled, L8 + RGBA8888, 0/106,272 px), phase select", status: M}
+  resample.point_sample_model: {value: "floor(rx + (x + 0.5 - ox) * rw / W) + bind offset", src: "(no step drift)", status: M}
+  cconv.modes: {value: [luma_2_5_1_shr3], src: ", RES:19 ((2R+5G+B)>>3 on RGB565; RGB888 expansion not recorded)", status: M}
+  compare.kind: {value: [satsub_minmax], src: "(max 6 draws, min 8 draws, 0/65,536)", status: M}
+  format.rgb565_read: {value: bit_replicate, src: "gfxc.sim nema.read.rgb565: c565 dump 2048/2048 via L8; RES:19", status: M}
+limits:
+  max_w: {value: null, src: "undocumented; 16-bit coordinate fields (NemaGFX_SDK/NemaGFX/nema_programHW.h:77)", status: U}
+  max_h: {value: null, src: "as max_w", status: U}
+  align_bytes: {value: 32, src: "(misaligned accumulator hangs)", status: M}
+  lut_align_bytes: {value: 64, src: "(LUT palette on a 64 B boundary: the engine palette cache has 64 B lines; the exact step 2 351.3 -> 251.3 us, never slower in 48 data x placement cells)", status: M}
+  same_memory: {value: true, src: "(TCM/SSRAM mixed blits hang or corrupt at width >= 12)", status: M}
+  lut_index_not_tcm: {value: true, src: "(LUT with input in TCM hangs)", status: M}
+  wrap_pow2: {value: true, src: "NEMA-H (repeat/mirror wrap needs power-of-two sizes)", status: D}
+  free_zero_padding: {value: true, src: "PROTO:16 (out-of-texture source pixels not drawn)", status: M}
+  list_wait_s: {value: 1.0, src: "runtime/nema/gfx_nema.c GFX_NEMA_WAIT_MS default (bounded list waits); the compiler warns when a plan's engine list is predicted above 1/10 of it", status: D}
+cost:   # seed values from earlier measurements; the profiler overwrites them
+  px_clk.default: {value: 1.0, src: "(~1 px/clk: 94.9 Mpx/s L8 fill, 79 M MAC at 96 MHz)", status: M}
+  px_clk.lut_per_byte: {value: 4.9, src: ", RES (321,322 cyc / 65,536 B)", status: M}
+  op_fixed_clk_by_px: {value: {64: 145, 196: 197, 784: 305, 9216: 66}, src: "unpublished record", status: M}
+  record_cpu_cycles: {value: 1150, src: "(record once, replay)", status: M}
+  submit_cpu_cycles: {value: 666, src: "(replay submit)", status: M}
+  empty_list_clk: {value: [284, 188], src: "(cold, replay)", status: M}
+  record_bytes: {value: 96, src: "PROTO:126 (lean recording)", status: M}
+  cpu_kernels: {value: null, src: "profiler M2 (per layer shape CPU cycles, plain C and CMSIS-NN)", status: U}
+energy: # placeholders; M2/M5 fill them from / PPK2 runs
+  gpu_idle_mw: {value: 2.25, src: "(powered-idle GPU)", status: M}
+  gpu_busy_mw: {value: 10.6, src: "(P10 combine run)", status: M}
+  cpu_busy_mw: {value: 5.6, src: "(same run)", status: M}
+  gpu_power_on_uj: {value: null, src: "not measured as a single number", status: U}
+memory: # placeable memories (planner capacity): linker region length, and the bytes the firmware holds there
+        # whatever the plan (stack, heaps, runtime statics); link maps of gfxc cross builds (MNIST CNN cpu_only / latency,
+        # /tmp/cap_a1_a4*/, arm-none-eabi-nm) at 4567157
+  tcm:
+    capacity_bytes: {value: 393216, src: "boards/apollo4p/ (MCU_TCM LENGTH; .stack/.heap/.data/.bss)", status: D}
+    reserved_bytes: {value: 10240, src: "stack 4096 (startup_gcc.c:154 g_pui32Stack[1024]) + runtime/HAL statics 4096 (link map: list pool 2816 at GFX_MAX_CL 64, nema_context 208, pools 160, 2 x 88 B conv instances, .data 24; 3828 B measured) + 2048 per-plan allowance (88 B per GPU conv step instance, board-harness output buffer). The CMSIS-NN scratch (gfx_scratch) is per model: gfxc.codegen.cost.cpu_scratch_reserved adds it", status: M}
+  ssram:
+    capacity_bytes: {value: 2097152, src: "boards/apollo4p/ (SHARED_SRAM LENGTH, .shared + .ssram)", status: D}
+    reserved_bytes: {value: 133120, src: "NemaGFX heap 131072 (engine_heap_bytes: the default VMEM 0x20000, src/nema_hal.c:82 tsi_buffer, first in .shared) + identity palette 1024 (runtime/nema/gfx_nema.c:26) + 1024 allowance (resource table and other .shared, 96 B measured)", status: M}
+    # the NemaGFX graphics heap (command lists + ring buffer) held in reserved_bytes. A plan whose recorded lists
+    # need more (gfxc.codegen.alloc.nema_vmem: chunked list model x 1.10 + 16 KB, as the board harnesses size it) links a
+    # larger heap: the generated Makefile's VMEM and the capacity check (pipeline.check_arenas) use the plan's heap.
+    engine_heap_bytes: {value: 131072, src: "runtime/nema/Makefile:12 and gfxc board Makefile VMEM ?= 0x20000 (default); per-plan size: gfxc.codegen.alloc.nema_vmem", status: D}
+unknowns:
+  - limits.max_w
+  - limits.max_h
+  - cost.cpu_kernels
+  - energy.gpu_power_on_uj

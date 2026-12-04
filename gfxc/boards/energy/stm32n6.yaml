@@ -1,0 +1,18 @@
+# Energy profile: STM32N6 (NUCLEO-N657X0-Q) - BASE FILE, placeholder zeros (tag assumption). BOARDS["stm32n6"]
+# energy "measured": the measured profiles stm32n6_measured.yaml (96m) and stm32n6_600m_measured.yaml (whole
+# board at 5 V, gfxc.profile.energy_stm32n6) replace every value; a clock without one has no energy / edp objectives
+# (these zeros are never planned with).
+board: stm32n6
+clocks:
+  f_cpu_hz: 96.0e6
+  f_gpu_hz: 96.0e6      # cost-table unit: CPU cycles (polled GPU2D lists, DWT)
+board_model:
+  p_cpu_active: {value: 0.0, tag: assumption, note: "timing-only board until P4"}
+  p_cpu_wait: {value: 0.0, tag: assumption, note: "timing-only board until P4"}
+  p_cpu_sleep: {value: 0.0, tag: assumption, note: "timing-only board until P4"}
+  p_gpu_busy: {value: 0.0, tag: assumption, note: "timing-only board until P4"}
+  p_gpu_idle: {value: 0.0, tag: assumption, note: "timing-only board until P4"}
+  gpu_wake_cost: {value: 0.0, tag: assumption, note: "timing-only board until P4"}
+  gpu_gate_cost: {value: 0.0, tag: assumption, note: "timing-only board until P4"}
+  gpu_wake_s: {value: 0.0, tag: assumption, note: "gfx_power_on not timed on the N6"}
+  gpu_gate_s: {value: 0.0, tag: assumption, note: "not timed"}

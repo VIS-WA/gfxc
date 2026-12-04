@@ -1,0 +1,66 @@
+# Calibration and held-out sets for bounded mode. gfxc picks the set of a model automatically (by model or pipeline
+# name). split 0 = calibration (the accuracy check), split 1 = held-out (reported only). Licences: zoo/MODELS.md.
+sets:
+  mnist_a1:
+    models: [a1_w1_mnist_cnn]
+    file: mnist_a1.npz
+    kind: top1
+    n_calib: 300
+    n_test: 300
+    unit: samples
+    bytes: 100485
+    sha256: ca6bc7c9f98cce190464fac31d8dc164773ae0946efa058b8c55d41ba29c3d41
+    source: MNIST test set (t10k), stratified 300 + 300
+    licence: 'MNIST (LeCun, Cortes, Burges): CC BY-SA 3.0'
+    preprocessing: uint8 pixel -> the model's input lookup table -> int8 input
+  uci_har_conv1d:
+    models: [har_conv1d_s0]
+    file: uci_har_conv1d.npz
+    kind: top1
+    n_calib: 300
+    n_test: 300
+    unit: samples
+    bytes: 130095
+    sha256: 4306cdab04b10869e97242a83f4dff1b4860b99ea6c2f12f857c1b5f32730359
+    source: UCI HAR test split (subjects disjoint from training), total_acc xyz, stratified 300 + 300 (seed 1)
+    licence: 'UCI HAR (Reyes-Ortiz et al., UCI Machine Learning Repository id 240): CC BY 4.0'
+    preprocessing: g units, int8 = clip(rint(x / 0.0146087) - 18), layout [1, 1, 128, 3]
+  esc10_yamnet64x96:
+    models: [stm_yamnet_e256_64x96_esc10]
+    file: esc10_yamnet64x96-9efa7a6b2d9a.npz
+    kind: top1
+    n_calib: 1013
+    n_test: 402
+    unit: samples
+    bytes: 7519646
+    sha256: 9efa7a6b2d9aff69752569ad244f2509643a05f25ff840e64c3f63f4997ae417
+    source: ESC-10 subset of ESC-50 (github.com/karolpiczak/ESC-50 at 33c8ce9), split and features as the STM32 model zoo (stm32ai-modelzoo at 1423c78, stm32ai-modelzoo-services at a07f68a)
+    licence: 'ESC-10: CC BY 3.0 (ESC-50 LICENSE; per-clip attributions in zoo/licenses/ESC-50_LICENSE.md)'
+    citation: 'K. J. Piczak, ESC: Dataset for Environmental Sound Classification, ACM Multimedia 2015, doi:10.1145/2733373.2806390'
+    preprocessing: 16 kHz mono, silence removal, 64-band log-mel (n_fft 512, hop 160, HTK), 96-frame patches with 25 % overlap, int8 = clip(rint(x / 0.053046468645334244) + 44)
+  esc10_miniresnetv2_64x50:
+    models: [stm_miniresnetv2_s2_64x50]
+    file: esc10_miniresnetv2_64x50-49ed1d7162ea.npz
+    kind: top1
+    n_calib: 1018
+    n_test: 404
+    unit: samples
+    bytes: 4118197
+    sha256: 49ed1d7162ea5b812820e69674a20b8a147da09a5c8c915fa3c4f14d8f3661f1
+    source: ESC-10 subset of ESC-50 (github.com/karolpiczak/ESC-50 at 33c8ce9), split and features as the STM32 model zoo (stm32ai-modelzoo at 1423c78, stm32ai-modelzoo-services at a07f68a)
+    licence: 'ESC-10: CC BY 3.0 (ESC-50 LICENSE; per-clip attributions in zoo/licenses/ESC-50_LICENSE.md)'
+    citation: 'K. J. Piczak, ESC: Dataset for Environmental Sound Classification, ACM Multimedia 2015, doi:10.1145/2733373.2806390'
+    preprocessing: 16 kHz mono, silence removal, 64-band log-mel (n_fft 1024, hop 320, Slaney), power to dB, 50-frame patches with 25 % overlap, int8 = clip(rint(x / 0.3137255012989044) + 127)
+  coco_vww_qvga_cc:
+    models: [e2e_vww_rgb_qvga, e2e_pd_rgb2grey_qvga]
+    file: coco_vww_qvga_cc.npz
+    kind: top1
+    n_calib: 264
+    n_test: 40
+    unit: samples
+    bytes: 52992359
+    sha256: f4abdd686c166a8c8a9e6f79efd124dae8cf1623d409778359e74b2b471068ec
+    source: 'COCO val2017 images whose licence allows redistribution and derivatives (COCO licence ids 4 CC BY 2.0 and 5 CC BY-SA 2.0; ids 7 and 8 do not occur in the set); image ids, licences and Flickr URLs in coco_vww_qvga_cc_images.csv'
+    licence: 'images CC BY 2.0 / CC BY-SA 2.0 per image (the set as a whole: CC BY-SA 2.0); COCO annotations CC BY 4.0'
+    citation: 'T.-Y. Lin et al., Microsoft COCO: Common Objects in Context, ECCV 2014; labelling rule: A. Chowdhery et al., Visual Wake Words Dataset, arXiv:1906.05721, 2019'
+    preprocessing: camera frame = the largest centred 4:3 crop of the photo, bilinear to 320x240 RGB888 uint8 (the pipelines crop, resize and normalise themselves); label 1 = a person annotation covering >= 0.5 % of the centre square the model sees (Visual Wake Words rule)

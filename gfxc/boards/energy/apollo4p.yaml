@@ -1,0 +1,243 @@
+# Energy profile: Ambiq Apollo4 Plus EVB (AMAP4PEVB), Cortex-M4F + NemaGFX (NEMA|pico) GPU.
+# Consumed by the planner's BoardModel (gfxc/plan/model.py).
+#
+# Rail: PPK2 in source mode at 1.8 V on J3-2 (VDD_MCU), 100 kSps; all currents are whole-rail (VDD_MCU) totals.
+# Units: SI (W, J, s) in board_model; original units kept in states[].
+# tag: measured  = read from a PPK2 capture (source = report file:line and/or measurement record)
+#      derived   = arithmetic on measured values (formula given)
+#      estimated = not measured on this board
+# Sources name the authors' board reports and captures (file names only; not part of this repository).
+
+board: apollo4p
+rail: {name: VDD_MCU, volts: 1.8, instrument: "PPK2 source mode, VOUT -> J3-2, GND -> J3-7, 100 kSps",
+       source: ":3"}
+clocks:
+  f_cpu_hz: 96.0e6          # LP mode; HP = 192 MHz
+  f_cpu_hz_hp: 192.0e6
+  f_gpu_hz: 96.0e6          # inferred: ~1 px/clk at 94.9 Mpx/s L8 fill; no GPU clock-select exists; same in LP and HP
+  source: ":99-100,123"
+  f_gpu_tag: inferred
+
+# ---------------------------------------------------------------- planner BoardModel (additive contributions)
+# P(frame) = cpu term + gpu term + sum(p_mem_active); between frames p_cpu_sleep + sum(p_mem_retain).
+board_model:
+  p_cpu_active:   {value: 3.87e-3, tag: measured, note: "CPU busy LP 96 MHz, SSRAM off (2.15 mA)",
+                   source: ":38"}
+  p_cpu_wait:     {value: 1.62e-3, tag: measured, note: "CPU WFI sleep, SSRAM off (0.90 mA). WFI, not deep sleep:
+                   GPU power-gated + CPU deep sleep gives wrong GPU results (:112-119, pitfall 2)",
+                   source: ":37"}
+  p_cpu_sleep:    {value: 45.0e-6, tag: measured, note: "deep sleep, SSRAM off, 128 KB TCM (25.0 uA); MRAM powered down",
+                   source: ":33, (25.4 uA)"}
+  p_gpu_busy:     {value: 13.64e-3, tag: derived,
+                   formula: "13.68 mW (GPU busy MAC blits, CPU deep sleep, 7.60 mA) - 0.045 mW deep-sleep floor",
+                   note: "fill blits: 8.80 - 0.045 = 8.76 mW. Includes the buck staying active while GFX is powered.",
+                   source: ":43-44; (7.6 mA busy)"}
+  p_gpu_idle:     {value: 2.25e-3, tag: measured, note: "GPU powered idle, internal clock gating ON, incremental:
+                   4.607 - 2.356 mW with CPU in WFI and 1 MB SSRAM on. Driver default (gating off) see states.gpu_idle_default",
+                   source: ":23,26"}
+  # GE powered idle while the CPU runs, in situ (between engine steps of plans that keep the GE on) draws more
+  # than the profiling micro-benchmark (apollo4p_measured.yaml p_gpu_idle_cpu_busy: GE powered after gfx_power_on, no work,
+  # CIFAR-10 CNN kernels). Added to its SSRAM-off value (BoardModel.p_gpu_idle_cpu_busy; the SSRAM interaction stays as measured).
+  p_gpu_idle_cpu_busy_in_situ: {value: 0.267e-3, tag: derived,
+                   formula: "least squares over the v1.5.3 Apollo4 board plans that keep the GE powered all frame in images
+                   powering one SSRAM group (GROUPS 1: v153_ez_yam_b_t latency + cpu_free, v153_ez_mrn_b_t latency +
+                   cpu_free, v153_ez_gaze_b_t latency, v153_ez_gaze_b_st latency): measured minus predicted energy vs
+                   cpu_only in the same capture (5 rounds each) / predicted GE powered-idle time = 0.267 mW
+                   (per plan 0.17..0.36; leave-one-workload-out 0.21..0.33); cross-check: identical-choice plan pairs
+                   that differ only in GE gating (E4 latency vs S5, GROUPS 2 images) give 0.39..0.59 mW, which also
+                   holds the GE-idle x second-SSRAM-group interaction those images add",
+                   source: "rounds (boards/apollo4p/); fit
+                   .py"}
+  gpu_wake_s:     {value: 43.5e-6, tag: measured, note: "GFX power-on 5.2 us + nema_init 38 us (31 + 230 ticks @ 6 MHz)",
+                   source: ":91"}
+  gpu_gate_s:     {value: 3.3e-6, tag: measured, note: "GFX power-off 3.3 us (20 ticks @ 6 MHz)", source: ""}
+  gpu_wake_cost:  {value: 9.8e-8, tag: estimated, formula: "gpu_wake_s x p_gpu_idle = 43.5 us x 2.25 mW",
+                   note: "not measured directly. Q3 per-layer power-up + nema_init observed as ~2.2 ms over 12 layers
+                   (~0.18 ms/layer) in a frame (:30) - larger than 43.5 us; treat 43.5 us as the floor"}
+  gpu_gate_cost:  {value: 0.0, tag: estimated, note: "no separate energy observed; time 3.3 us"}
+  step_overhead_s: {value: 34.83e-6, tag: derived,
+                   formula: "(25.849 - 25.530 ms - 0.005 ms input memcpy 784 B) / 9 steps: MNIST CNN cpu_only measured vs
+                   predicted frame latency, the profiler's warm back-to-back kernel cycles miss the
+                   per-step dispatch and cold-start cost of running each kernel once per frame",
+                   note: "; charged as CPU time to every variant (gfxc.codegen.cost.variant_costs). Not from CIFAR-10 CNN
+, which is the hold-out. Superseded by step_dispatch_s + cpu.cold_start when the cost table
+                   has the cold-start fit; kept as the fallback", source: ""}
+  step_dispatch_s: {value: 6.27e-6, tag: derived,
+                   t0147: "refit (was 24.256e-6, the MNIST CNN latency residual / 9 steps below, which also held MNIST CNN
+                   kernel-row errors): median over 121 small CPU steps (predicted < 0.3 ms, measured rows, not step 0,
+                   not softmax) of the v1.4.2 eval-zoo board checks (PPK2 pass, STIMER step marks) of measured
+                   minus (predicted minus 24.256 us) = 6.27 us; leave-one-workload-out 3.8-7.3 us. WISDM cpu_only
+                   latency error +9.0 -> +0.4 %; tools tools",
+                   formula: "(25.848846 ms measured - 0.005 ms input memcpy 784 B - 25.625543 ms predicted with zero
+                   dispatch) / 9 steps, MNIST CNN cpu_only; the prediction already contains the MRAM cold start of
+                   the 3 weight-carrying CPU kernels (1227 + 0.602 x weight bytes cycles each, cost table
+                   cpu.cold_start, 9141 cycles = 95.2 us), so this is the per-step remainder (step marks, call
+                   dispatch, code-cache misses outside the kernels)",
+                   note: "; charged as CPU time to every variant (gfxc.codegen.cost.variant_costs) together with
+                   the cold start of weight-carrying CPU kernels. Not from CIFAR-10 CNN (hold-out)",
+                   source: "; derivation
+                   derive_dispatch.py"}
+  list_step_dispatch_s: {value: 0.0, tag: derived,
+                   formula: "per-step marks of the engine steps costed by a whole-step list row (profiling gpu.step_lists,
+                   list_cycles = submit + wait as profiled): board step time - (list engine cycles + submit) on the
+                   fit run is -20 us (gpu_pool, 4 steps) and -8 us (gpu_lut, joint fit with the factor below),
+                   clamped at 0; held-out gpu_pool +2 us",
+                   note: "; replaces step_dispatch_s (24.3 us, an MNIST CNN cpu_only latency residual spread over 9
+                   steps) for those steps only, whose rows already contain the runtime submit and wait. CPU steps and
+                   per-op GPU lists (conv, inlut, chained) keep step_dispatch_s",
+                   source: "(fit),
+                   (validation); tools"}
+  lut_activation_factor: {value: 0.949, tag: derived,
+                   formula: "least squares over the 9 gpu_lut steps whose segment is the LUT list alone (s1 224x28
+                   and s5 224x14 L8 views; not the latency plans' s5, whose segment also holds a TCM->SSRAM copy):
+                   board time = profiling list - (1 - k) x profiling op cycles, k = 0.9486, residuals -3.4..+5.1 us",
+                   note: "; scales the engine op cycles and the per-pixel energy above idle of gpu_lut / gpu_silu.
+                   The LUT rows were profiled over uniformly random indices (prof_main fill_rand; profiling PN rows ~5.1
+                   cycles/px like them), the worst case for palette fetches; activations repeat palette entries. The
+                   in-situ time also depends on data and plan context: per input in the best-effort gpu_silu
+                   duration follows simulated palette-cache misses (r = +0.97..+0.98) but the exact plan's is
+                   anti-correlated (r = -0.96), so one factor is a typical-activation mean, not a data model",
+                   source: "(fit);
+                   repredict_all.py, cachesim*.py"}
+  lut_palette_cache: {value: {lines: 6, line_bytes: 64, k0: 0.4350, k_miss: 0.6868, k_change: 0.0924},
+                   tag: derived,
+                   formula: "engine op cycles of one L8 LUT blit = profiling row op cycles (uniform indices) x (k0 + k_miss x
+                   misses / px + k_change x line changes / px). Misses: a fully associative LRU cache of 6 x 64 B lines
+                   over the palette words the blit reads in row-major order (RGBA8888 palette, index nibbles swapped
+                   run1: word of i at palette + 64 x (i & 15) + 4 x (i >> 4)); line changes: reads whose line differs
+                   from the previous read's. Geometry chosen over a grid of line sizes / line counts / associativity /
+                   traversal orders on the rows (6 x 64 B, palette only: rms 1.9 %, next best >= 7 %) and
+                   confirmed on (pre-registered predictions, rms 1.8 % excl. const 0x80). k fitted on the 146
+                   harness rows with a 64 B aligned palette (224x28 and 224x14 against the profiling rows
+                   A1.s1 / A1.s5): rms 1.9 %, max 4.3 %; held out, the 20 ranking-run LUT steps with aligned palettes
+                   (the runs' own index data): rms 1.5 %, max 3.2 %",
+                   note: "replaces lut_activation_factor when the step has LUT input data
+                   (pipeline.lut_calibration: the calibration reference run, and each inexact producer variant's output,
+                   charged through Variant.producer_adj). Valid for palettes on a 64 B boundary (emit
+                   limits.lut_align_bytes, runtime GFX_GPU_MEM aligned(64)); an unaligned palette ran up to 40 % slower
+                   (exact step 2 351.3 vs 251.3 us aligned). The energy above idle scales with the same
+                   factor x lut_activation_energy_factor / lut_activation_factor (0.829, in-situ ratio)",
+                   source: ",
+                   lutmodel (csim.c, grid.py, refine.py, fit2.py)"}
+  lut_activation_energy_factor: {value: 0.787, tag: derived,
+                   formula: "same 9 gpu_lut steps, with the time factor applied: board step energy - predicted
+                   (p_gpu_idle x t + CPU) needs 0.829 (0.814..0.847) of k x lut_l8 e_px_j x px above idle, so the
+                   energy factor on the random-index e_px_j is 0.949 x 0.829 = 0.787",
+                   note: "; fewer palette misses save more SSRAM read energy than engine time",
+                   source: "(fit)"}
+  p_mem_active:   # extra power while the CPU is awake, per memory powered
+    ssram_1mb: {value: 0.70e-3, tag: derived, formula: "4.57 - 3.87 mW (CPU busy LP, 1 MB vs SSRAM off)",
+                alt: "0.658 mW = 5.401 - 4.743 mW (:17-18)", source: ":38"}
+    ssram_2mb: {value: 1.35e-3, tag: derived, formula: "5.22 - 3.87 mW", source: ":38"}
+    tcm: {value: 0.0, tag: derived, note: "TCM is in the baseline (128 KB in all CPU rows)"}
+  p_mem_retain:   # extra deep-sleep power to retain a memory between frames
+    ssram_1mb: {value: 23.0e-6, tag: derived, formula: "68 - 45 uW (37.8 vs 25.0 uA)", source: ":33-34"}
+    ssram_2mb: {value: 53.0e-6, tag: derived, formula: "98 - 45 uW (54.3 vs 25.0 uA)", source: ":33,35"}
+    tcm_384k_extra: {value: 7.0e-6, tag: derived, formula: "105 - 98 uW (2 MB SSRAM + 384 KB TCM vs 2 MB SSRAM)",
+                     source: ":35-36"}
+
+# ---------------------------------------------------------------- separately powered memory groups
+# The planner's SSRAM is the lower 1 MB group; the upper 1 MB group is powered (and retained) only when a plan's
+# resident bytes (GPU planes/accumulators, live tensors, recorded command lists) exceed the first group.
+mem_groups:
+  ssram:
+    capacity_bytes: {value: 2097152, tag: documented, note: "2 x 1 MB SSRAM (0x10060000-0x1025FFFF)",
+                     source: "boards/apollo4p/ (lower group ends 0x10160000)"}
+    group_bytes:    {value: 1048576, tag: documented, source: ":33-38 (1 MB / 2 MB SSRAM states)"}
+    p_active_group: {value: 0.65e-3, tag: derived, formula: "5.22 - 4.57 mW (CPU busy LP, 2 MB vs 1 MB SSRAM powered)",
+                     source: ":38"}
+    p_retain_group: {value: 28.71e-6, tag: derived, formula: "50.31 - 21.61 uW (deep sleep, 2 MB vs 1 MB SSRAM retained)",
+                     source: "apollo4p_measured.yaml p_mem_retain ssram_2mb, ssram_1mb (energy2)"}
+
+# ---------------------------------------------------------------- per-step SSRAM power
+# Plans may power SSRAM only in the step phases that need it (planner BoardModel.mem_gate, gfxc.plan.memgate).
+# Measured on the EVB at 1.8 V, LP 96 MHz (firmware boards/apollo4p/).
+# No retention while the CPU runs: content is lost at every power-down (data survives <= 50 us only); group 1
+# holds data only together with group 0. Powered-idle power while on: p_mem_active / mem_groups p_active_group as for
+# whole-frame plans; while the CPU waits in WFI for the engine it is p_wfi_delta lower.
+mem_gate:
+  ssram:
+    t_on_s:  {value: 0.34375e-6, tag: measured, formula: "33 cycles / 96 MHz (PWREN write to PWRST match, G0 / / both)",
+              source: ""}
+    t_off_s: {value: 0.6042e-6, tag: measured, formula: "58 cycles / 96 MHz", source: ""}
+    e_cycle_J: {value: 10.2e-9, tag: measured, formula: "net off/on transition energy, fit of 0.5 / 2 / 10 ms cycle periods, group 0",
+                source: ""}
+    e_cycle_group_J: {value: 10.5e-9, tag: derived, formula: "20.7 nJ (both groups) - 10.2 nJ (group 0)", source: ""}
+    p_wfi_delta: {value: -0.068e-3, tag: derived, formula: "0.564 mW (1 MB powered, CPU in WFI) - 0.632 mW (CPU active), same capture",
+                  source: ""}
+    # the runtime's cache maintenance at each edge (gfx_mem_power: DAXI flush + invalidate before the PWREN
+    # write, invalidate after a power-up), CPU active; independent of 0..64 KB written or read in SSRAM just before
+    # the edge. Whole calls: gfx_mem_power(0) 218 cycles, gfx_mem_power(1) 239 cycles.
+    t_up_maint_s:   {value: 2.09375e-6, tag: measured, formula: "gfx_mem_power(1) 239 - PWREN/PWRST 38 cycles / 96 MHz",
+                     source: ""}
+    t_down_maint_s: {value: 1.72917e-6, tag: measured, formula: "gfx_mem_power(0) 218 - PWREN/PWRST 52 cycles / 96 MHz",
+                     source: ""}
+    # rewriting persistent bytes (conv planes: gfx_conv_repad stores every plane word; LUT palettes) before an engine
+    # step after a power-up: CPU word stores into SSRAM at 1.0 cycle/B (+112 cycles per call), measured in the
+    # microbenchmark and in situ in the YAMNet gated plan; power differential in the same capture:
+    # p_cpu_active + (P(repad loop) 6.908 - P(spin, SSRAM on) 4.866 mW). Before the memcpy TCM -> SSRAM row
+    # (0.55 cycle/B), 1.8x too fast.
+    restore_s_per_byte: {value: 1.04167e-8, tag: measured, formula: "1.000 cycle/B / 96 MHz (fit 1 KB..256 KB)",
+                         source: ""}
+    p_restore: {value: 5.912e-3, tag: derived, formula: "3.87 mW (p_cpu_active) + 6.908 - 4.866 mW (same capture)",
+                source: ""}
+    restore_like: {value: "mem:tcm->ssram", tag: inferred, note: "fallback rate / power when restore_s_per_byte / p_restore are absent",
+                   source: "planner conversion (cpu_class memcpy_tcm_ssram)"}
+    # once per power-up of a plan that uses the engine: gfx_mem_restore rebuilds the runtime's identity palette
+    # (256 x 4 B in SSRAM; generated code calls it right after gfxc_mem_set(on)). Charged per power-up (schedule /
+    # MILP rises), not per engine step as before (1024 B at the memcpy rate = 5.9 us, 8x too low).
+    # SSRAM-on power: the schedule charges no powered-idle SSRAM power during edge work.
+    t_up_restore_s: {value: 48.198e-6, tag: measured, formula: "4627 cycles / 96 MHz (after a power-up; in situ 4654 incl. wrapper)",
+                     source: ""}
+    p_up_restore: {value: 6.023e-3, tag: derived, formula: "3.87 mW (p_cpu_active) + 0.70 mW (p_mem_active ssram_1mb) + 6.319 - 4.866 mW (same capture)",
+                   source: ""}
+    restore_fixed_bytes: {value: 0, tag: documented, note: "the identity palette is t_up_restore_s (measured) since"}
+    heap_memory: {value: tcm, tag: documented, source: "nema_hal.c VMEM_TCM (graphics heap: command lists + ring buffer)"}
+
+# ---------------------------------------------------------------- measured states (1.8 V, whole rail)
+states:
+  - {name: deep_sleep_ssram_off,        i_a: 25.0e-6, p_w: 45.0e-6,  tag: measured, source: ":33"}
+  - {name: deep_sleep_ssram_1mb,        i_a: 37.8e-6, p_w: 68.0e-6,  tag: measured, source: ":34"}
+  - {name: deep_sleep_ssram_2mb,        i_a: 54.3e-6, p_w: 98.0e-6,  tag: measured, source: ":35"}
+  - {name: deep_sleep_ssram_2mb_tcm384k, i_a: 58.1e-6, p_w: 105.0e-6, tag: measured, source: ":36"}
+  - {name: deep_sleep_mram_retained,    i_a: 240.0e-6, tag: measured, note: "bRetainNVM0=true (avoid)", source: ":20"}
+  - {name: deep_sleep_ssram_active_with_mcu_all, i_a: 257.0e-6, tag: measured,
+     note: "SSRAM 'active with MCU' = ALL keeps SSRAM out of retention (avoid)", source: ":21"}
+  - {name: wfi_ssram_off,               i_a: 0.90e-3, p_w: 1.62e-3, tag: measured, source: ":37"}
+  - {name: wfi_ssram_1mb,               i_a: 1.23e-3, p_w: 2.21e-3, tag: measured, source: ":37"}
+  - {name: cpu_busy_lp_ssram_off,       i_a: 2.15e-3, p_w: 3.87e-3, tag: measured, source: ":38; (2.2 mA)"}
+  - {name: cpu_busy_lp_ssram_1mb,       i_a: 2.54e-3, p_w: 4.57e-3, tag: measured, source: ":38"}
+  - {name: cpu_busy_lp_ssram_2mb,       i_a: 2.90e-3, p_w: 5.22e-3, tag: measured, source: ":38"}
+  - {name: cpu_busy_hp_192mhz_ssram_off, i_a: 3.67e-3, p_w: 6.61e-3, tag: measured, source: ":39"}
+  - {name: gpu_idle_default_cpu_deep_sleep, i_a: 2.93e-3, p_w: 5.27e-3, tag: measured,
+     note: "driver default = GPU internal clock gating disabled", source: ":40"}
+  - {name: gpu_idle_gated_clk_cpu_deep_sleep, i_a: 1.40e-3, p_w: 2.53e-3, tag: measured, source: ":41"}
+  - {name: gpu_idle_default_cpu_wfi,    i_a: 4.09e-3, p_w: 7.36e-3, tag: measured, source: ":42"}
+  - {name: gpu_idle_gated_clk_cpu_wfi,  i_a: 2.47e-3, p_w: 4.46e-3, tag: measured, source: ":42"}
+  - {name: gpu_busy_fill_cpu_deep_sleep, i_a: 4.89e-3, p_w: 8.80e-3, tag: measured, source: ":43"}
+  - {name: gpu_busy_mac_cpu_deep_sleep, i_a: 7.60e-3, p_w: 13.7e-3, tag: measured, source: ":44"}
+  - {name: gpu_busy_mac_cpu_polling,    i_a: 9.07e-3, p_w: 16.3e-3, tag: measured, source: ":44"}
+  - {name: q3_wfi_idle_gpu_off_ssram_1mb, p_w: 2.356e-3, tag: measured, source: ":23"}
+  - {name: q3_wfi_idle_gpu_on_clkgate_ssram_1mb, p_w: 4.607e-3, tag: measured, source: ":23"}
+  - {name: q3_wfi_idle_gpu_off_ssram_off, p_w: 1.752e-3, tag: measured, source: ":23"}
+  - {name: q3_gpu_side_only_gated_per_layer_wfi, p_w: 10.606e-3, tag: measured,
+     note: "12.1 ms/frame, 127.9 uJ; includes ~2.2 ms of per-layer power-up + nema_init", source: ":20,30"}
+
+# ---------------------------------------------------------------- validation anchors (end-to-end, measured)
+anchors:
+  - {name: w1_cpu_best, e_j: 96.6e-6, t_s: 23.1e-3, p_w: 4.19e-3, tag: measured,
+     note: "MNIST CNN/MNIST CNN, CMSIS, TCM, SSRAM off, LP; duty cycle E(T) = 96.6 uJ + 45.0 uW*T", source: ":50,70"}
+  - {name: w1_gpu_p1b_best, e_j: 43.1e-6, t_s: 4.17e-3, tag: measured,
+     note: "deep sleep while GPU works + clock gating + HP; E(T) = 43.1 uJ + 68.4 uW*T, break-even T ~ 2.3 s",
+     source: ":56,70-71"}
+  - {name: q3_cpu_best, e_j: 1365.0e-6, t_s: 286.2e-3, tag: measured, source: ":98"}
+  - {name: q3_gpu_d_gated_wfi_1mb, e_j: 1428.0e-6, t_s: 211.5e-3, tag: measured, source: ":103"}
+  - {name: q3_gpu_f_tight_gating_1mb, e_j: 1248.3e-6, t_s: 212.8e-3, tag: measured,
+     note: "-8.1 % vs 1,357.6 uJ CPU in the same capture; wins for frame period <= 4.6 s", source: ":17,22"}
+  - {name: q3_gpu_f_tcm_ssram_off, e_j: 1275.0e-6, t_s: 249.4e-3, tag: measured,
+     note: "-7.1 % vs 1,372.6 uJ CPU in the same capture", source: ":119"}
+
+rules:   # correctness constraints the planner must respect (measured)
+  - "GPU power-gated per use + CPU deep sleep while it works -> wrong GPU results; use WFI, or keep the GPU powered (:112-119)"
+  - "A blit must not mix TCM and SSRAM between source and destination (section 2a-c)"
+  - "Calling nema_init() again while the GPU is powered desyncs command-list ids (pitfall 3)"

@@ -1,0 +1,2014 @@
+{
+ "model": "a1_w1_mnist_cnn.tflite",
+ "board": "apollo4p",
+ "quality": "bounded",
+ "batch": 1,
+ "prefix": "a1_w1_mnist_cnn",
+ "notes": [
+  "conv_2d_0: dense input, gamma min (calibration mean |e| min 0.59 / nosat 0.59 LSB on 32 samples)",
+  "conv_2d_4: dense input, gamma min (calibration mean |e| min 2.06 / nosat 2.56 LSB on 32 samples)",
+  "conv_2d_0: gamma 1 twin: combine gen x2 -> u8sat x2, taps 35 -> 35",
+  "mul_2: silu.lut: exactness proof over 256 inputs: bit-identical to LOGISTIC -> MUL",
+  "conv_2d_4: gamma 1 twin: combine u8sat x3, gen x1 -> u8sat x4, taps 528 -> 528",
+  "mul_6: silu.lut: exactness proof over 256 inputs: bit-identical to LOGISTIC -> MUL",
+  "gpu_batched variants need an even batch >= 2 (two half-batch lists); none offered",
+  "costs: apollo4p_96m.yaml (measured); energy: apollo4p.yaml + apollo4p_measured.yaml",
+  "pack/combine: cost-table runtime section (measured cycles/word per pack path and combine mode)",
+  "gpu_wake_s = 4.35e-05 (apollo4p.yaml:gpu_wake_s)",
+  "gpu_gate_s = 3.3e-06 (apollo4p.yaml:gpu_gate_s)",
+  "p_mem_active[ssram] = lower 1 MB powered idle, CPU running CIFAR-10 CNN kernels, GPU off (0.657 mW, profiling busy-loop value 0.700 mW)",
+  "GPU powered idle with the CPU running 2.436 mW (profiling 2.169 + in situ 0.267) (+0.226 mW while ssram is powered; profiling); with the CPU in WFI p_gpu_idle 2.209 mW",
+  "per-variant p_cpu_active: measured kernel classes (cpu_class) for conv/pw/dw/fc and GPU pack+combine; memory copies by direction (memcpy_<from>_<to>); pooling/elementwise/LUT/softmax steps use the board busy-loop value (no class measured)",
+  "copy tcm->ssram: 0.551 cycles/B from the measured memcpy_tcm_ssram class (row ssram->ssram: 0.922)",
+  "copy tcm->ssram: p_cpu 8.447 mW incl. memory access (cpu_class memcpy_tcm_ssram)",
+  "copy ssram->tcm: 0.926 cycles/B from the measured memcpy_ssram_tcm class (row tcm->tcm: 0.547)",
+  "copy ssram->tcm: p_cpu 6.153 mW incl. memory access (cpu_class memcpy_ssram_tcm)",
+  "tcm: capacity 393216 B, reserved 10240 B (descriptor memory.tcm)",
+  "ssram: capacity 2097152 B, reserved 133120 B (descriptor memory.ssram)",
+  "ssram: 2 groups of 1048576 B; each group beyond the first 0.650 mW active, 28.7 uW retained",
+  "ssram per-step power: up 0.34 us + down 0.60 us, cache maintenance 2.09 + 1.73 us, 10.2 nJ per cycle (+10.5 nJ per further group), WFI -0.068 mW; restore 1.000 cycles/B (measured), 48.2 us per power-up of an engine plan; engine heap in tcm (21659 B fixed + lists)",
+  "per-step dispatch 6.3 us added to every variant's CPU time, plus the MRAM cold start 1227 + 0.602 x weight bytes cycles for CPU kernels with weights (cpu.cold_start)",
+  "GPU conv lists: energy per MAC blit above idle by plane size (gpu_conv_list) over p_gpu_idle_v4; LUT lists per pixel",
+  "CMSIS pointwise power by shape (cpu_pw_a2): measured shapes, else log2(ci) interpolation held at the measured ends",
+  "run_io: input copy 784 B tcm -> tcm 0.0051 ms, output copy 10 B tcm -> tcm 0.0007 ms (charged every frame)",
+  "cost-model margin (F4, GFXC_MARGIN=kind): a plan whose gain over CPU-only rests on estimated costs (CPU kernels without their shape's row; engine pack / combine / conversion stages without their geometry's row) must gain more than the error of those parts, each at its own kind's leave-one-out error"
+ ],
+ "baseline": "cmsis-nn",
+ "reference_flavor": "tflm",
+ "cpu_baselines": {
+  "energy": {
+   "selected": "cmsis-nn",
+   "cmsis-nn": {
+    "latency_ms": 25.592463845625005,
+    "energy_uJ": 118.72455533482386,
+    "avg_power_mW": 4.639043589197827,
+    "edp_uJms": 3038.4538899943846,
+    "cpu_busy_ms": 25.592463845625005
+   },
+   "plain-c": {
+    "latency_ms": 76.43802598729167,
+    "energy_uJ": 351.8318299100508,
+    "avg_power_mW": 4.6028377285481605,
+    "edp_uJms": 26893.33055782085,
+    "cpu_busy_ms": 76.43802598729167
+   },
+   "saving_pct": {
+    "cmsis-nn": 53.84312749292194,
+    "plain-c": 84.42450711338425
+   },
+   "plain_c_estimated_rows": 0
+  },
+  "cpu_free": {
+   "selected": "cmsis-nn",
+   "cmsis-nn": {
+    "latency_ms": 25.592463845625005,
+    "energy_uJ": 118.72455533482386,
+    "avg_power_mW": 4.639043589197827,
+    "edp_uJms": 3038.4538899943846,
+    "cpu_busy_ms": 25.592463845625005
+   },
+   "plain-c": {
+    "latency_ms": 76.43802598729167,
+    "energy_uJ": 351.8318299100508,
+    "avg_power_mW": 4.6028377285481605,
+    "edp_uJms": 26893.33055782085,
+    "cpu_busy_ms": 76.43802598729167
+   },
+   "saving_pct": {
+    "cmsis-nn": 90.31911152579748,
+    "plain-c": 96.75871027450724
+   },
+   "plain_c_estimated_rows": 0
+  }
+ },
+ "planner": {
+  "cpu_free": {
+   "status": "best_found",
+   "topk_proven": true,
+   "bound": 0.002477577882695559,
+   "hit": "producer_adj_model",
+   "candidates": 3,
+   "oracle_calls": 1,
+   "solves": 6,
+   "rejections": 0,
+   "work_limit": 20,
+   "time_limit_s": null,
+   "seeds": 0,
+   "seed_calls": 0,
+   "bound_space": "all variants",
+   "gap": 0.0,
+   "refine": {
+    "candidates": 0,
+    "tried": 0,
+    "swapped": [],
+    "cpu_evals": 0
+   },
+   "archive": {
+    "size": 8,
+    "legal": 11,
+    "searched_primary": 0.002477577882695559,
+    "picked": 0.002477577882695559,
+    "changed": false
+   }
+  },
+  "energy": {
+   "status": "best_found",
+   "topk_proven": true,
+   "bound": 5.479954164048999e-05,
+   "hit": "producer_adj_model",
+   "candidates": 3,
+   "oracle_calls": 2,
+   "solves": 6,
+   "rejections": 0,
+   "work_limit": 20,
+   "time_limit_s": null,
+   "seeds": 0,
+   "seed_calls": 0,
+   "bound_space": "all variants",
+   "gap": 0.0,
+   "refine": {
+    "candidates": 0,
+    "tried": 0,
+    "swapped": [],
+    "cpu_evals": 0
+   },
+   "archive": {
+    "size": 8,
+    "legal": 11,
+    "searched_primary": 5.479954164048999e-05,
+    "picked": 5.479954164048999e-05,
+    "changed": false
+   }
+  }
+ },
+ "steps": [
+  {
+   "index": 0,
+   "op": "CONV_2D",
+   "name": "conv_2d_0",
+   "notes": [
+    "gamma 1 twin: combine gen x2 -> u8sat x2, taps 35 -> 35",
+    "combine modes: gen x2",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 1.529, 3: 2.068, 4: 2.141, 5: 2.214, 6: 2.287, 7: 2.359, 8: 2.432)",
+    "gamma 1 combine modes: u8sat x2"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 1009921.92,
+       "est": false,
+       "kernel_cpu": 1009320.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.01052002,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 1050265.92,
+       "est": false,
+       "kernel_cpu": 1049664.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.010940269999999998,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004851606245939687,
+     "p_cpu_class": "cmsis_conv"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 0.5896859056122449,
+     "sim": {
+      "mean_abs_lsb": 0.5896859056122449,
+      "max_abs_lsb": 4,
+      "mismatch_rate": 0.5506967474489796,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 41862.96,
+       "gpu": 35967.6136,
+       "pre": 67903.12675728156,
+       "post": 112331.696,
+       "cpu": 1268.92,
+       "list_bytes": 3152.0,
+       "static_bytes": 6768,
+       "work_bytes": 12544,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.00037466264166666663,
+       "pre_s": 0.0007073242370550162,
+       "post_s": 0.0011701218333333332,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.013038741244489357,
+     "gpu_px": {
+      "copy_rgba": 3136.0,
+      "mac_rgba": 27440.0
+     },
+     "gpu_e_inc": 4.031417374354881e-06,
+     "p_cpu_active": 0.004609188569576438,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 0.5896859056122449,
+     "sim": {
+      "mean_abs_lsb": 0.5896859056122449,
+      "max_abs_lsb": 4,
+      "mismatch_rate": 0.5506967474489796,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 83725.92,
+       "gpu": 42496.14693333334,
+       "pre": 11348.609999999999,
+       "post": 56778.128,
+       "cpu": 70062.658,
+       "list_bytes": 6304.0,
+       "static_bytes": 10144,
+       "work_bytes": 12544,
+       "kernel_cpu": 69460.738,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0007298193541666666,
+       "gpu_s": 0.00044266819722222223,
+       "pre_s": 0.00011821468749999998,
+       "post_s": 0.0005914388333333333,
+       "est_err_s": 5.898960102979492e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.011605722571493155,
+     "gpu_px": {
+      "copy_rgba": 3136.0,
+      "mac_rgba": 27440.0
+     },
+     "gpu_e_inc": 4.1288139541422395e-06,
+     "p_cpu_active": 0.004613789372870114,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_inlut",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 0.5896859056122449,
+     "sim": {
+      "mean_abs_lsb": 0.5896859056122449,
+      "max_abs_lsb": 4,
+      "mismatch_rate": 0.5506967474489796,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 43025.82,
+       "gpu": 40094.284224999996,
+       "pre": 0.0,
+       "post": 112331.696,
+       "cpu": 1268.92,
+       "list_bytes": 3344.0,
+       "static_bytes": 7984,
+       "work_bytes": 12544,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0004176487940104166,
+       "pre_s": 0.0,
+       "post_s": 0.0011701218333333332,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.012810068588616035,
+     "gpu_px": {
+      "copy_rgba": 3136.0,
+      "mac_rgba": 27440.0
+     },
+     "gpu_e_inc": 4.398448947232914e-06,
+     "p_cpu_active": 0.004617436019709915,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_g1",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 0.9631164965986394,
+     "sim": {
+      "mean_abs_lsb": 0.9631164965986394,
+      "max_abs_lsb": 6,
+      "mismatch_rate": 0.7306393494897959,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 41862.96,
+       "gpu": 35967.6136,
+       "pre": 67903.12675728156,
+       "post": 57365.656,
+       "cpu": 1268.92,
+       "list_bytes": 3152.0,
+       "static_bytes": 6768,
+       "work_bytes": 12544,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.00037466264166666663,
+       "pre_s": 0.0007073242370550162,
+       "post_s": 0.0005975589166666667,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.013038741244489357,
+     "gpu_px": {
+      "copy_rgba": 3136.0,
+      "mac_rgba": 27440.0
+     },
+     "gpu_e_inc": 4.031417374354881e-06,
+     "p_cpu_active": 0.004605569713673504,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows_g1",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 0.9631164965986394,
+     "sim": {
+      "mean_abs_lsb": 0.9631164965986394,
+      "max_abs_lsb": 6,
+      "mismatch_rate": 0.7306393494897959,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 83725.92,
+       "gpu": 42496.14693333334,
+       "pre": 11348.609999999999,
+       "post": 29280.088000000003,
+       "cpu": 42564.618,
+       "list_bytes": 6304.0,
+       "static_bytes": 10144,
+       "work_bytes": 12544,
+       "kernel_cpu": 41962.698000000004,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0004433814375,
+       "gpu_s": 0.00044266819722222223,
+       "pre_s": 0.00011821468749999998,
+       "post_s": 0.0003050009166666667,
+       "est_err_s": 8.510230292222821e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.011605722571493155,
+     "gpu_px": {
+      "copy_rgba": 3136.0,
+      "mac_rgba": 27440.0
+     },
+     "gpu_e_inc": 4.1288139541422395e-06,
+     "p_cpu_active": 0.004611321274072887,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_inlut_g1",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 0.9631164965986394,
+     "sim": {
+      "mean_abs_lsb": 0.9631164965986394,
+      "max_abs_lsb": 6,
+      "mismatch_rate": 0.7306393494897959,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 43025.82,
+       "gpu": 40094.284224999996,
+       "pre": 0.0,
+       "post": 57365.656,
+       "cpu": 1268.92,
+       "list_bytes": 3344.0,
+       "static_bytes": 7984,
+       "work_bytes": 12544,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0004176487940104166,
+       "pre_s": 0.0,
+       "post_s": 0.0005975589166666667,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.012810068588616035,
+     "gpu_px": {
+      "copy_rgba": 3136.0,
+      "mac_rgba": 27440.0
+     },
+     "gpu_e_inc": 4.398448947232914e-06,
+     "p_cpu_active": 0.004617436019709915,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 1,
+   "op": "LOGISTIC",
+   "name": "logistic_1",
+   "notes": [
+    "gpu_lut: palette-cache model on the calibration LUT input (lut_palette_cache, ): op x 0.737; after s0 gpu: x 1.068; after s0 gpu_g1: x 1.025; after s0 gpu_inlut: x 1.068; after s0 gpu_inlut_g1: x 1.025; after s0 gpu_nband: x 1.068; after s0 gpu_nband_g1: x 1.025; after s0 gpu_rows: x 1.068; after s0 gpu_rows_g1: x 1.025"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 57096.92,
+       "est": false,
+       "kernel_cpu": 56495.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0005947595833333333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 80610.92,
+       "est": false,
+       "kernel_cpu": 80009.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0008396970833333333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      }
+     }
+    },
+    {
+     "name": "gpu_lut",
+     "engine": "gpu",
+     "exact": true,
+     "recipe": "logistic.lut",
+     "err_est": 0.0,
+     "sim": {
+      "mean_abs_lsb": 0.0,
+      "max_abs_lsb": 0,
+      "mismatch_rate": 0.0,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "gpu": 23777.97002763919,
+       "cpu": 667.0,
+       "record": 1162.86,
+       "static_bytes": 1216,
+       "list_bytes": 192.0,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 6.947916666666667e-06,
+       "gpu_s": 0.00024768718778790823,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.009450722484875641,
+     "gpu_px": {
+      "lut_l8": 6272.0
+     },
+     "producer_adj": [
+      [
+       0,
+       "gpu",
+       0.0001109862388021838,
+       0.009456350577363895
+      ],
+      [
+       0,
+       "gpu_g1",
+       9.685088701668507e-05,
+       0.009455835271561568
+      ],
+      [
+       0,
+       "gpu_inlut",
+       0.0001109862388021838,
+       0.009456350577363895
+      ],
+      [
+       0,
+       "gpu_inlut_g1",
+       9.685088701668507e-05,
+       0.009455835271561568
+      ],
+      [
+       0,
+       "gpu_nband",
+       0.0001109862388021838,
+       0.009456350577363895
+      ],
+      [
+       0,
+       "gpu_nband_g1",
+       9.685088701668507e-05,
+       0.009455835271561568
+      ],
+      [
+       0,
+       "gpu_rows",
+       0.0001109862388021838,
+       0.009456350577363895
+      ],
+      [
+       0,
+       "gpu_rows_g1",
+       9.685088701668507e-05,
+       0.009455835271561568
+      ]
+     ]
+    },
+    {
+     "name": "silu_fused",
+     "engine": "gpu",
+     "exact": true,
+     "recipe": "silu.lut",
+     "err_est": 0.0,
+     "sim": {
+      "mean_abs_lsb": 0.0,
+      "max_abs_lsb": 0,
+      "mismatch_rate": 0.0,
+      "status": "measured"
+     },
+     "mem": {
+      "tcm": {
+       "cpu": 0.0,
+       "gpu": 0.0,
+       "pre": 0.0,
+       "post": 0.0,
+       "kernel_cpu": 0.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "p_access": 0.0
+      },
+      "ssram": {
+       "cpu": 0.0,
+       "gpu": 0.0,
+       "pre": 0.0,
+       "post": 0.0,
+       "kernel_cpu": 0.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "p_access": 0.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "index": 2,
+   "op": "MUL",
+   "name": "mul_2",
+   "notes": [
+    "silu.lut: exactness proof over 256 inputs: bit-identical to LOGISTIC -> MUL",
+    "gpu_silu: palette-cache model on the calibration LUT input (lut_palette_cache, ): op x 0.737; after s0 gpu: x 1.068; after s0 gpu_g1: x 1.025; after s0 gpu_inlut: x 1.068; after s0 gpu_inlut_g1: x 1.025; after s0 gpu_nband: x 1.068; after s0 gpu_nband_g1: x 1.025; after s0 gpu_rows: x 1.068; after s0 gpu_rows_g1: x 1.025"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 246718.37960000001,
+       "est": false,
+       "kernel_cpu": 246116.4596,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0025699831208333334,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 264171.92,
+       "est": false,
+       "kernel_cpu": 263570.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0027517908333333334,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      }
+     }
+    },
+    {
+     "name": "gpu_silu",
+     "engine": "gpu",
+     "exact": true,
+     "recipe": "silu.lut",
+     "err_est": 0.0,
+     "sim": {
+      "mean_abs_lsb": 0.0,
+      "max_abs_lsb": 0,
+      "mismatch_rate": 0.0,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "gpu": 23777.97002763919,
+       "cpu": 667.0,
+       "record": 1162.86,
+       "static_bytes": 1216,
+       "list_bytes": 192.0,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 6.947916666666667e-06,
+       "gpu_s": 0.00024768718778790823,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.009450722484875641,
+     "gpu_px": {
+      "lut_l8": 6272.0
+     },
+     "producer_adj": [
+      [
+       0,
+       "gpu",
+       0.0001109862388021838,
+       0.009456350577363895
+      ],
+      [
+       0,
+       "gpu_g1",
+       9.685088701668507e-05,
+       0.009455835271561568
+      ],
+      [
+       0,
+       "gpu_inlut",
+       0.0001109862388021838,
+       0.009456350577363895
+      ],
+      [
+       0,
+       "gpu_inlut_g1",
+       9.685088701668507e-05,
+       0.009455835271561568
+      ],
+      [
+       0,
+       "gpu_nband",
+       0.0001109862388021838,
+       0.009456350577363895
+      ],
+      [
+       0,
+       "gpu_nband_g1",
+       9.685088701668507e-05,
+       0.009455835271561568
+      ],
+      [
+       0,
+       "gpu_rows",
+       0.0001109862388021838,
+       0.009456350577363895
+      ],
+      [
+       0,
+       "gpu_rows_g1",
+       9.685088701668507e-05,
+       0.009455835271561568
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "index": 3,
+   "op": "AVERAGE_POOL_2D",
+   "name": "average_pool_2d_3",
+   "notes": [
+    "gpu_pool: conversions c4_from measured, c4_to measured, list measured (profiling runtime_shapes / step_lists)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 108233.92,
+       "est": false,
+       "kernel_cpu": 107632.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0011274366666666666,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 124687.92,
+       "est": false,
+       "kernel_cpu": 124086.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0012988325,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      }
+     }
+    },
+    {
+     "name": "gpu_pool",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "avgpool.bilinear_2to1",
+     "err_est": 0.8709013605442177,
+     "sim": {
+      "mean_abs_lsb": 0.8709013605442177,
+      "max_abs_lsb": 14,
+      "mismatch_rate": 0.37164328231292515,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "gpu": 1681.0,
+       "pre": 23340.0,
+       "post": 6035.0,
+       "cpu": 667.0,
+       "record": 1162.86,
+       "static_bytes": 144,
+       "list_bytes": 144.0,
+       "work_bytes": 7840,
+       "src": {
+        "list": "measured",
+        "c4_from": "measured",
+        "c4_to": "measured"
+       },
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 6.947916666666667e-06,
+       "gpu_s": 1.7510416666666668e-05,
+       "pre_s": 0.000243125,
+       "post_s": 6.286458333333334e-05,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.007831684087295565,
+     "gpu_px": {
+      "resample_bl2_rgba": 392.0
+     },
+     "p_cpu_active": 0.004595544867063587,
+     "p_cpu_class": "pack"
+    }
+   ]
+  },
+  {
+   "index": 4,
+   "op": "CONV_2D",
+   "name": "conv_2d_4",
+   "notes": [
+    "gamma 1 twin: combine u8sat x3, gen x1 -> u8sat x4, taps 528 -> 528",
+    "combine modes: u8sat x3, gen x1",
+    "gpu_nband not offered: no band count beats two bands (step ms by bands 2: 2.956, 3: 3.503, 4: 4.127, 5: 4.739, 6: 5.411, 7: 6.051, 8: 6.684)",
+    "gamma 1 combine modes: u8sat x4"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 781894.92,
+       "est": false,
+       "kernel_cpu": 781293.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.00814473875,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 791494.92,
+       "est": false,
+       "kernel_cpu": 790893.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.008244738750000001,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.004851606245939687,
+     "p_cpu_class": "cmsis_conv"
+    },
+    {
+     "name": "gpu",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 2.078840348639456,
+     "sim": {
+      "mean_abs_lsb": 2.078840348639456,
+      "max_abs_lsb": 16,
+      "mismatch_rate": 0.8626541241496599,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 615152.94,
+       "gpu": 172788.1936,
+       "pre": 42368.0,
+       "post": 40359.628000000004,
+       "cpu": 1268.92,
+       "list_bytes": 42848.0,
+       "static_bytes": 51040,
+       "work_bytes": 6272,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0017998770166666666,
+       "pre_s": 0.00044133333333333335,
+       "post_s": 0.00042041279166666674,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.010761561595058021,
+     "gpu_px": {
+      "copy_rgba": 1568.0,
+      "mac_rgba": 103488.0
+     },
+     "gpu_e_inc": 1.5268260854711902e-05,
+     "p_cpu_active": 0.004606224718506892,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 2.078840348639456,
+     "sim": {
+      "mean_abs_lsb": 2.078840348639456,
+      "max_abs_lsb": 16,
+      "mismatch_rate": 0.8626541241496599,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1230305.88,
+       "gpu": 238229.15359999996,
+       "pre": 24210.368,
+       "post": 21381.843999999997,
+       "cpu": 47528.132,
+       "list_bytes": 85696.0,
+       "static_bytes": 94912,
+       "work_bytes": 6272,
+       "kernel_cpu": 46926.212,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0004950847083333333,
+       "gpu_s": 0.002481553683333333,
+       "pre_s": 0.0002521913333333333,
+       "post_s": 0.00022272754166666664,
+       "est_err_s": 9.07757897837101e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.008998188507945563,
+     "gpu_px": {
+      "copy_rgba": 1568.0,
+      "mac_rgba": 103488.0
+     },
+     "gpu_e_inc": 1.6674982726387517e-05,
+     "p_cpu_active": 0.004605811383872729,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_g1",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 2.108249362244898,
+     "sim": {
+      "mean_abs_lsb": 2.108249362244898,
+      "max_abs_lsb": 16,
+      "mismatch_rate": 0.8671035289115646,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 615152.94,
+       "gpu": 172788.1936,
+       "pre": 42368.0,
+       "post": 33470.60800000001,
+       "cpu": 1268.92,
+       "list_bytes": 42848.0,
+       "static_bytes": 51040,
+       "work_bytes": 6272,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 1.3217916666666668e-05,
+       "gpu_s": 0.0017998770166666666,
+       "pre_s": 0.00044133333333333335,
+       "post_s": 0.00034865216666666676,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.010761561595058021,
+     "gpu_px": {
+      "copy_rgba": 1568.0,
+      "mac_rgba": 103488.0
+     },
+     "gpu_e_inc": 1.5268260854711902e-05,
+     "p_cpu_active": 0.0046052063074330275,
+     "p_cpu_class": "pack+combine"
+    },
+    {
+     "name": "gpu_rows_g1",
+     "engine": "gpu_batched",
+     "exact": false,
+     "recipe": "conv2d.mac_blend",
+     "err_est": 2.108249362244898,
+     "sim": {
+      "mean_abs_lsb": 2.108249362244898,
+      "max_abs_lsb": 16,
+      "mismatch_rate": 0.8671035289115646,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "record": 1230305.88,
+       "gpu": 238229.15359999996,
+       "pre": 24210.368,
+       "post": 17929.824,
+       "cpu": 44076.111999999994,
+       "list_bytes": 85696.0,
+       "static_bytes": 94912,
+       "work_bytes": 6272,
+       "kernel_cpu": 43474.191999999995,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0004591261666666666,
+       "gpu_s": 0.002481553683333333,
+       "pre_s": 0.0002521913333333333,
+       "post_s": 0.00018676900000000001,
+       "est_err_s": 9.07757897837101e-05,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.008998188507945563,
+     "gpu_px": {
+      "copy_rgba": 1568.0,
+      "mac_rgba": 103488.0
+     },
+     "gpu_e_inc": 1.6674982726387517e-05,
+     "p_cpu_active": 0.004604859122539827,
+     "p_cpu_class": "pack+combine"
+    }
+   ]
+  },
+  {
+   "index": 5,
+   "op": "LOGISTIC",
+   "name": "logistic_5",
+   "notes": [
+    "gpu_lut: palette-cache model on the calibration LUT input (lut_palette_cache, ): op x 0.964; after s4 gpu: x 0.938; after s4 gpu_g1: x 0.940; after s4 gpu_nband: x 0.938; after s4 gpu_nband_g1: x 0.940; after s4 gpu_rows: x 0.938; after s4 gpu_rows_g1: x 0.940"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 28872.92,
+       "est": false,
+       "kernel_cpu": 28271.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0003007595833333333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 40626.92,
+       "est": false,
+       "kernel_cpu": 40025.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.00042319708333333334,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      }
+     }
+    },
+    {
+     "name": "gpu_lut",
+     "engine": "gpu",
+     "exact": true,
+     "recipe": "logistic.lut",
+     "err_est": 0.0,
+     "sim": {
+      "mean_abs_lsb": 0.0,
+      "max_abs_lsb": 0,
+      "mismatch_rate": 0.0,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "gpu": 15890.948141679688,
+       "cpu": 667.0,
+       "record": 1162.86,
+       "static_bytes": 1216,
+       "list_bytes": 192.0,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 6.947916666666667e-06,
+       "gpu_s": 0.00016553070980916343,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.00930230626371943,
+     "gpu_px": {
+      "lut_l8": 3136.0
+     },
+     "producer_adj": [
+      [
+       4,
+       "gpu",
+       -4.445747585205097e-06,
+       0.009300507112790728
+      ],
+      [
+       4,
+       "gpu_g1",
+       -4.212188743164051e-06,
+       0.00930060409977488
+      ],
+      [
+       4,
+       "gpu_nband",
+       -4.445747585205097e-06,
+       0.009300507112790728
+      ],
+      [
+       4,
+       "gpu_nband_g1",
+       -4.212188743164051e-06,
+       0.00930060409977488
+      ],
+      [
+       4,
+       "gpu_rows",
+       -4.445747585205097e-06,
+       0.009300507112790728
+      ],
+      [
+       4,
+       "gpu_rows_g1",
+       -4.212188743164051e-06,
+       0.00930060409977488
+      ]
+     ]
+    },
+    {
+     "name": "silu_fused",
+     "engine": "gpu",
+     "exact": true,
+     "recipe": "silu.lut",
+     "err_est": 0.0,
+     "sim": {
+      "mean_abs_lsb": 0.0,
+      "max_abs_lsb": 0,
+      "mismatch_rate": 0.0,
+      "status": "measured"
+     },
+     "mem": {
+      "tcm": {
+       "cpu": 0.0,
+       "gpu": 0.0,
+       "pre": 0.0,
+       "post": 0.0,
+       "kernel_cpu": 0.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "p_access": 0.0
+      },
+      "ssram": {
+       "cpu": 0.0,
+       "gpu": 0.0,
+       "pre": 0.0,
+       "post": 0.0,
+       "kernel_cpu": 0.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "p_access": 0.0
+      }
+     }
+    }
+   ]
+  },
+  {
+   "index": 6,
+   "op": "MUL",
+   "name": "mul_6",
+   "notes": [
+    "silu.lut: exactness proof over 256 inputs: bit-identical to LOGISTIC -> MUL",
+    "gpu_silu: palette-cache model on the calibration LUT input (lut_palette_cache, ): op x 0.964; after s4 gpu: x 0.938; after s4 gpu_g1: x 0.940; after s4 gpu_nband: x 0.938; after s4 gpu_nband_g1: x 0.940; after s4 gpu_rows: x 0.938; after s4 gpu_rows_g1: x 0.940"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 123734.4948,
+       "est": false,
+       "kernel_cpu": 123132.5748,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0012889009875,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 132459.92,
+       "est": false,
+       "kernel_cpu": 131858.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0013797908333333334,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      }
+     }
+    },
+    {
+     "name": "gpu_silu",
+     "engine": "gpu",
+     "exact": true,
+     "recipe": "silu.lut",
+     "err_est": 0.0,
+     "sim": {
+      "mean_abs_lsb": 0.0,
+      "max_abs_lsb": 0,
+      "mismatch_rate": 0.0,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "gpu": 15890.948141679688,
+       "cpu": 667.0,
+       "record": 1162.86,
+       "static_bytes": 1216,
+       "list_bytes": 192.0,
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 6.947916666666667e-06,
+       "gpu_s": 0.00016553070980916343,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.00930230626371943,
+     "gpu_px": {
+      "lut_l8": 3136.0
+     },
+     "producer_adj": [
+      [
+       4,
+       "gpu",
+       -4.445747585205097e-06,
+       0.009300507112790728
+      ],
+      [
+       4,
+       "gpu_g1",
+       -4.212188743164051e-06,
+       0.00930060409977488
+      ],
+      [
+       4,
+       "gpu_nband",
+       -4.445747585205097e-06,
+       0.009300507112790728
+      ],
+      [
+       4,
+       "gpu_nband_g1",
+       -4.212188743164051e-06,
+       0.00930060409977488
+      ],
+      [
+       4,
+       "gpu_rows",
+       -4.445747585205097e-06,
+       0.009300507112790728
+      ],
+      [
+       4,
+       "gpu_rows_g1",
+       -4.212188743164051e-06,
+       0.00930060409977488
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "index": 7,
+   "op": "AVERAGE_POOL_2D",
+   "name": "average_pool_2d_7",
+   "notes": [
+    "gpu_pool: conversions c4_from measured, c4_to measured, list measured (profiling runtime_shapes / step_lists)"
+   ],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 46557.92,
+       "est": false,
+       "kernel_cpu": 45956.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0004849783333333333,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 54803.92,
+       "est": false,
+       "kernel_cpu": 54202.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.0005708741666666667,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      }
+     }
+    },
+    {
+     "name": "gpu_pool",
+     "engine": "gpu",
+     "exact": false,
+     "recipe": "avgpool.bilinear_2to1",
+     "err_est": 1.1233971088435375,
+     "sim": {
+      "mean_abs_lsb": 1.1233971088435375,
+      "max_abs_lsb": 15,
+      "mismatch_rate": 0.6092517006802721,
+      "status": "measured"
+     },
+     "mem": {
+      "ssram": {
+       "gpu": 907.0,
+       "pre": 12126.0,
+       "post": 3305.0,
+       "cpu": 667.0,
+       "record": 1162.86,
+       "static_bytes": 144,
+       "list_bytes": 144.0,
+       "work_bytes": 4032,
+       "src": {
+        "list": "measured",
+        "c4_from": "measured",
+        "c4_to": "measured"
+       },
+       "kernel_cpu": 667.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 6.947916666666667e-06,
+       "gpu_s": 9.447916666666666e-06,
+       "pre_s": 0.0001263125,
+       "post_s": 3.442708333333333e-05,
+       "est_err_s": 0.0,
+       "p_access": 0.0
+      }
+     },
+     "p_gpu_busy": 0.00741942776820556,
+     "gpu_px": {
+      "resample_bl2_rgba": 196.0
+     },
+     "p_cpu_active": 0.004595544867063587,
+     "p_cpu_class": "pack"
+    }
+   ]
+  },
+  {
+   "index": 8,
+   "op": "FULLY_CONNECTED",
+   "name": "fully_connected_8",
+   "notes": [],
+   "variants": [
+    {
+     "name": "cpu",
+     "engine": "cpu",
+     "exact": true,
+     "recipe": "",
+     "err_est": 0.0,
+     "sim": null,
+     "mem": {
+      "tcm": {
+       "cpu": 53296.92,
+       "est": false,
+       "kernel_cpu": 52695.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.00055517625,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0
+      },
+      "ssram": {
+       "cpu": 59176.92,
+       "est": false,
+       "kernel_cpu": 58575.0,
+       "cold_cpu": 0.0,
+       "cpu_s": 0.00061642625,
+       "gpu_s": 0.0,
+       "pre_s": 0.0,
+       "post_s": 0.0,
+       "est_err_s": 0.0,
+       "p_access": 8.779222024198497e-05
+      }
+     },
+     "p_cpu_active": 0.005046953544348099,
+     "p_cpu_class": "cmsis_fc"
+    }
+   ]
+  }
+ ],
+ "energy_model": true,
+ "objectives_skipped": {},
+ "clock": {
+  "table": "apollo4p_96m.yaml",
+  "clock": "96m",
+  "cpu_hz": 96000000.0,
+  "default": true,
+  "engine_hz": 96000000.0
+ },
+ "plans": [
+  {
+   "name": "cpu_only",
+   "objectives": [],
+   "choices": [
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu",
+    "cpu"
+   ],
+   "between_frames_gpu": "gated",
+   "metrics": {
+    "feasible": true,
+    "reason": "",
+    "latency_s": 0.025592463845625003,
+    "e_active_J": 0.00011872455533482386,
+    "energy_J": 0.00011872455533482386,
+    "avg_power_W": 0.0046390435891978275,
+    "cpu_busy_s": 0.025592463845625003,
+    "cpu_free_s": 0.0,
+    "gpu_busy_s": 0.0,
+    "gpu_idle_on_s": 0.0,
+    "err_sum": 0.0,
+    "n_wake": 0,
+    "n_gate": 0,
+    "wait_levels": [],
+    "idle_state": 0,
+    "memories": [
+     "tcm"
+    ],
+    "memories_retained": [],
+    "mem_extra_groups": {},
+    "edp_Js": 3.0384538899943846e-06
+   },
+   "rows": [
+    {
+     "step": "s0_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s1_logistic",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s2_mul",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s3_average_pool_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s4_conv_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s5_logistic",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s6_mul",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s7_average_pool_2d",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s8_fully_connected",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    }
+   ],
+   "copies": [],
+   "memories_powered": [
+    "tcm"
+   ],
+   "memories_retained": [],
+   "gate_levels": null,
+   "idle_state": 0,
+   "extrapolated_steps": [],
+   "accuracy": {
+    "n": 300,
+    "bit_exact": true,
+    "max_abs_lsb": 0,
+    "mean_abs_lsb": 0.0,
+    "top1_agree_pct": 100.0,
+    "acc_pct": 98.66666666666667,
+    "acc_ref_pct": 98.66666666666667,
+    "sim_status": "measured",
+    "split": "calibration"
+   },
+   "accuracy_test": {
+    "n": 300,
+    "bit_exact": true,
+    "max_abs_lsb": 0,
+    "mean_abs_lsb": 0.0,
+    "top1_agree_pct": 100.0,
+    "acc_pct": 99.33333333333333,
+    "acc_ref_pct": 99.33333333333333,
+    "sim_status": "measured",
+    "split": "test"
+   },
+   "accuracy_test_within_budget": true,
+   "accuracy_check": {
+    "data": "real:mnist_a1",
+    "set": "mnist_a1",
+    "path": "zoo/calib/mnist_a1.npz",
+    "kind": "top1",
+    "real_data": true,
+    "n": 300,
+    "n_test": 300,
+    "source": "MNIST test set (t10k), stratified 300 + 300",
+    "licence": "MNIST (LeCun, Cortes, Burges): CC BY-SA 3.0",
+    "preprocessing": "uint8 pixel -> the model's input lookup table -> int8 input",
+    "min_agree_pct": 95.0,
+    "criterion": "accuracy on the real calibration split within 1 pt of the CPU path (acc_cpu - acc <= 1), and top-1 agreement with the CPU path >= 95 %",
+    "budget_pts": 1.0,
+    "split": "calibration"
+   }
+  },
+  {
+   "name": "cpu_free",
+   "objectives": [
+    "cpu_free"
+   ],
+   "choices": [
+    "gpu_inlut_g1",
+    "silu_fused",
+    "gpu_silu",
+    "gpu_pool",
+    "gpu_g1",
+    "silu_fused",
+    "gpu_silu",
+    "gpu_pool",
+    "cpu"
+   ],
+   "between_frames_gpu": "on",
+   "metrics": {
+    "feasible": true,
+    "reason": "",
+    "latency_s": 0.005227918622576568,
+    "e_active_J": 5.60402123817568e-05,
+    "energy_J": 5.60402123817568e-05,
+    "avg_power_W": 0.010719411763555245,
+    "cpu_busy_s": 0.002477577882695559,
+    "cpu_free_s": 0.0027503407398810093,
+    "gpu_busy_s": 0.0027503407398810093,
+    "gpu_idle_on_s": 0.002477577882695559,
+    "err_sum": 5.065664328231293,
+    "n_wake": 0,
+    "n_gate": 0,
+    "wait_levels": [],
+    "idle_state": 0,
+    "memories": [
+     "ssram",
+     "tcm"
+    ],
+    "memories_retained": [
+     "ssram"
+    ],
+    "mem_extra_groups": {},
+    "edp_Js": 2.9297366992373234e-07
+   },
+   "rows": [
+    {
+     "step": "s0_conv_2d",
+     "variant": "gpu_inlut_g1",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s1_logistic",
+     "variant": "silu_fused",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s2_mul",
+     "variant": "gpu_silu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s3_average_pool_2d",
+     "variant": "gpu_pool",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s4_conv_2d",
+     "variant": "gpu_g1",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s5_logistic",
+     "variant": "silu_fused",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s6_mul",
+     "variant": "gpu_silu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s7_average_pool_2d",
+     "variant": "gpu_pool",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s8_fully_connected",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    }
+   ],
+   "copies": [
+    {
+     "before_step": "s8_fully_connected",
+     "from_step": "s7_average_pool_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 784
+    },
+    {
+     "before_step": "s0_conv_2d",
+     "from_step": null,
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 784
+    }
+   ],
+   "memories_powered": [
+    "ssram",
+    "tcm"
+   ],
+   "memories_retained": [
+    "ssram"
+   ],
+   "gate_levels": null,
+   "idle_state": 0,
+   "extrapolated_steps": [],
+   "accuracy": {
+    "n": 300,
+    "bit_exact": false,
+    "max_abs_lsb": 31,
+    "mean_abs_lsb": 5.900666666666667,
+    "top1_agree_pct": 99.33333333333333,
+    "acc_pct": 98.66666666666667,
+    "acc_ref_pct": 98.66666666666667,
+    "sim_status": "measured",
+    "split": "calibration"
+   },
+   "accuracy_test": {
+    "n": 300,
+    "bit_exact": false,
+    "max_abs_lsb": 27,
+    "mean_abs_lsb": 5.865,
+    "top1_agree_pct": 100.0,
+    "acc_pct": 99.33333333333333,
+    "acc_ref_pct": 99.33333333333333,
+    "sim_status": "measured",
+    "split": "test"
+   },
+   "accuracy_test_within_budget": true,
+   "accuracy_check": {
+    "data": "real:mnist_a1",
+    "set": "mnist_a1",
+    "path": "zoo/calib/mnist_a1.npz",
+    "kind": "top1",
+    "real_data": true,
+    "n": 300,
+    "n_test": 300,
+    "source": "MNIST test set (t10k), stratified 300 + 300",
+    "licence": "MNIST (LeCun, Cortes, Burges): CC BY-SA 3.0",
+    "preprocessing": "uint8 pixel -> the model's input lookup table -> int8 input",
+    "min_agree_pct": 95.0,
+    "criterion": "accuracy on the real calibration split within 1 pt of the CPU path (acc_cpu - acc <= 1), and top-1 agreement with the CPU path >= 95 %",
+    "budget_pts": 1.0,
+    "split": "calibration"
+   }
+  },
+  {
+   "name": "energy",
+   "objectives": [
+    "energy"
+   ],
+   "choices": [
+    "gpu_rows_g1",
+    "silu_fused",
+    "gpu_silu",
+    "gpu_pool",
+    "gpu_g1",
+    "silu_fused",
+    "gpu_silu",
+    "gpu_pool",
+    "cpu"
+   ],
+   "between_frames_gpu": "gated",
+   "metrics": {
+    "feasible": true,
+    "reason": "",
+    "latency_s": 0.00520592653134393,
+    "e_active_J": 5.479954164048999e-05,
+    "energy_J": 5.479954164048999e-05,
+    "avg_power_W": 0.010526376296429076,
+    "cpu_busy_s": 0.002780198091028892,
+    "cpu_free_s": 0.002425728440315038,
+    "gpu_busy_s": 0.002775360143092815,
+    "gpu_idle_on_s": 0.0016671391878386867,
+    "err_sum": 5.065664328231293,
+    "n_wake": 1,
+    "n_gate": 1,
+    "wait_levels": [],
+    "idle_state": 0,
+    "memories": [
+     "ssram",
+     "tcm"
+    ],
+    "memories_retained": [
+     "ssram"
+    ],
+    "mem_extra_groups": {},
+    "edp_Js": 2.8528238773171333e-07
+   },
+   "rows": [
+    {
+     "step": "s0_conv_2d",
+     "variant": "gpu_rows_g1",
+     "engine": "gpu_batched",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": true,
+     "gate_after": false
+    },
+    {
+     "step": "s1_logistic",
+     "variant": "silu_fused",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s2_mul",
+     "variant": "gpu_silu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s3_average_pool_2d",
+     "variant": "gpu_pool",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s4_conv_2d",
+     "variant": "gpu_g1",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s5_logistic",
+     "variant": "silu_fused",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s6_mul",
+     "variant": "gpu_silu",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": false
+    },
+    {
+     "step": "s7_average_pool_2d",
+     "variant": "gpu_pool",
+     "engine": "gpu",
+     "memory": "ssram",
+     "gpu": "on",
+     "wake_before": false,
+     "gate_after": true
+    },
+    {
+     "step": "s8_fully_connected",
+     "variant": "cpu",
+     "engine": "cpu",
+     "memory": "tcm",
+     "gpu": "gated",
+     "wake_before": false,
+     "gate_after": false
+    }
+   ],
+   "copies": [
+    {
+     "before_step": "s8_fully_connected",
+     "from_step": "s7_average_pool_2d",
+     "from": "ssram",
+     "to": "tcm",
+     "bytes": 784
+    },
+    {
+     "before_step": "s0_conv_2d",
+     "from_step": null,
+     "from": "tcm",
+     "to": "ssram",
+     "bytes": 784
+    }
+   ],
+   "memories_powered": [
+    "ssram",
+    "tcm"
+   ],
+   "memories_retained": [
+    "ssram"
+   ],
+   "gate_levels": null,
+   "idle_state": 0,
+   "extrapolated_steps": [
+    "s0_conv_2d"
+   ],
+   "accuracy": {
+    "n": 300,
+    "bit_exact": false,
+    "max_abs_lsb": 31,
+    "mean_abs_lsb": 5.900666666666667,
+    "top1_agree_pct": 99.33333333333333,
+    "acc_pct": 98.66666666666667,
+    "acc_ref_pct": 98.66666666666667,
+    "sim_status": "measured",
+    "split": "calibration"
+   },
+   "accuracy_test": {
+    "n": 300,
+    "bit_exact": false,
+    "max_abs_lsb": 27,
+    "mean_abs_lsb": 5.865,
+    "top1_agree_pct": 100.0,
+    "acc_pct": 99.33333333333333,
+    "acc_ref_pct": 99.33333333333333,
+    "sim_status": "measured",
+    "split": "test"
+   },
+   "accuracy_test_within_budget": true,
+   "accuracy_check": {
+    "data": "real:mnist_a1",
+    "set": "mnist_a1",
+    "path": "zoo/calib/mnist_a1.npz",
+    "kind": "top1",
+    "real_data": true,
+    "n": 300,
+    "n_test": 300,
+    "source": "MNIST test set (t10k), stratified 300 + 300",
+    "licence": "MNIST (LeCun, Cortes, Burges): CC BY-SA 3.0",
+    "preprocessing": "uint8 pixel -> the model's input lookup table -> int8 input",
+    "min_agree_pct": 95.0,
+    "criterion": "accuracy on the real calibration split within 1 pt of the CPU path (acc_cpu - acc <= 1), and top-1 agreement with the CPU path >= 95 %",
+    "budget_pts": 1.0,
+    "split": "calibration"
+   }
+  }
+ ],
+ "accuracy_check": {
+  "data": "real:mnist_a1",
+  "set": "mnist_a1",
+  "path": "zoo/calib/mnist_a1.npz",
+  "kind": "top1",
+  "real_data": true,
+  "n": 300,
+  "n_test": 300,
+  "source": "MNIST test set (t10k), stratified 300 + 300",
+  "licence": "MNIST (LeCun, Cortes, Burges): CC BY-SA 3.0",
+  "preprocessing": "uint8 pixel -> the model's input lookup table -> int8 input",
+  "min_agree_pct": 95.0,
+  "criterion": "accuracy on the real calibration split within 1 pt of the CPU path (acc_cpu - acc <= 1), and top-1 agreement with the CPU path >= 95 %",
+  "budget_pts": 1.0,
+  "split": "calibration"
+ },
+ "warnings": []
+}
