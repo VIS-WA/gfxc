@@ -830,7 +830,7 @@ ZP_RANGE = {"int8": (-128, 127), "uint8": (0, 255), "int16": (-32768, 32767), "i
 
 
 def check_values(g: Graph, fname: str) -> None:
-    """: reject values the TFLite kernels cannot have: zero points outside the tensor type's range
+    """reject values the TFLite kernels cannot have: zero points outside the tensor type's range
     (int32 bias zero point must be 0), non-positive / non-finite scales, strides and dilations < 1 (stride 0 crashed
     the reference with ZeroDivisionError)."""
     for n, t in g.tensors.items():

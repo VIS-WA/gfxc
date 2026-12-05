@@ -267,7 +267,7 @@ def build():
         needs=[COPY], pre=[PRE8, Pre("stride 1 (stride 2 had 1,188 edge mismatches)", stride_is(1), True, ""),
                            Pre("spatial kernel (1x1 im2col is the input itself)", not_pointwise),
                            Pre("dilation 1", square_stride_no_dilation)],
-        exactness=X.EXACT, src="(W1 conv1 0 mismatches; W2 L00 stride 2 failed)", measured_on=("nema_pico",),
+        exactness=X.EXACT, src="(MNIST CNN conv1 0 mismatches; person detection layer 0 stride 2 failed)", measured_on=("nema_pico",),
         notes="exact: the engine only moves bytes"))
     R.append(_mac_conv("DEPTHWISE_CONV_2D", "dwconv.mac_blend", "(CIFAR-10 CNN 12 GPU layers), (RA8P1 1.0-1.86x)",
                        ("nema_pico", "dave2d")))

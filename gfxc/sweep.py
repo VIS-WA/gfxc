@@ -1,6 +1,6 @@
 """Headless sweep: one config in, one JSON file out (runs as a CPU-only batch / Slurm array job).
 
-    gfxc sweep sweeps/smoke.yaml --out [--shard 3/16]
+    gfxc sweep sweeps/smoke.yaml --out results/smoke.json [--shard 3/16]
 
 Checks:
   oracle    gfxc CPU reference vs LiteRT BUILTIN_REF on seeded random single-op models and op chains

@@ -76,7 +76,7 @@ POWER_OBJECTIVES = ("energy", "edp")
 
 
 def power_steps(problem: Problem, objective: str, plan: Plan, ref: Plan) -> list[int]:
-    """: for the energy objectives, the steps where plan and ref differ and either side has parts priced
+    """for the energy objectives, the steps where plan and ref differ and either side has parts priced
     with a proxy power class (Variant.e_unc_J > 0; only boards whose energy profile has class bounds, STM32N6)."""
     if objective not in POWER_OBJECTIVES:
         return []
@@ -84,7 +84,7 @@ def power_steps(problem: Problem, objective: str, plan: Plan, ref: Plan) -> list
 
 
 def power_required(problem: Problem, objective: str, plan: Plan, ref: Plan, ref_m: Metrics) -> float:
-    """: the power-class spread of the differing steps (Variant.e_unc_J of both sides: the energy between
+    """the power-class spread of the differing steps (Variant.e_unc_J of both sides: the energy between
     the low and high bounds of the proxy classes) as a fraction of the reference's frame energy (edp: the energy
     factor's relative error)."""
     u = sum(vp.e_unc_J + vr.e_unc_J for _, vp, vr in _differing(problem, plan, ref))

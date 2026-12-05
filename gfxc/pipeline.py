@@ -357,7 +357,7 @@ def load_real_set(name: str, g: Graph | None = None) -> dict | None:
 
 
 def check_graph(g: Graph, ref_vals: dict | None = None) -> None:
-    """: models gfxc must not compile silently. One line, exit 1 (ModelError):
+    """models gfxc must not compile silently. One line, exit 1 (ModelError):
     no operators; a graph input with a static batch > 1 (the generated code runs one sample per call; --batch gives
     several per frame); a tensor whose declared shape differs from the shape the reference computes for it (the C
     buffers are sized from the declared shapes)."""
@@ -407,7 +407,7 @@ def _distinct_samples(xs: list) -> int:
 
 
 def check_calibration(oracle: "Oracle", info: dict, quality: str, allow_weak: bool = False) -> None:
-    """/  sanity of the best-effort calibration data before any verdict is
+    """Sanity of the best-effort calibration data before any verdict is
     drawn from it. A user set, labelled or not (agreement and fidelity checks rest on it as much as the accuracy check):
     needs >= CALIB_MIN_SAMPLES distinct samples, must not be constant (every sample identical) or near-constant (no
     element varies by more than CALIB_NEAR_CONST_LSB across the set: one input plus noise). Labelled sets: labels
@@ -489,7 +489,7 @@ class MissingCalibrationError(CompileError):
 
 RANDOM_WARNING = ("bounded-mode plans NOT checked on real data: the accuracy check used random inputs ({why}), which "
                   "is a weak check (plans that pass it can lose several accuracy points on real inputs); give real "
-                  "data with --calib")
+                  "data with --calib data.npz")
 
 
 def calibration_set(g: Graph, model, calib=None, quality: str = "bounded", n_random: int = 28, seed: int = 0,
@@ -519,7 +519,7 @@ def calibration_set(g: Graph, model, calib=None, quality: str = "bounded", n_ran
                     raise MissingCalibrationError(
                         f"real calibration set '{rs['set']}' for {name} is not on this machine (looked for "
                         f"{rs['entry']['file']} in {where}). Bounded-mode plans are accuracy-checked on it. Fix: set "
-                        f"GFXC_CALIB_DIR to the folder holding {rs['entry']['file']}, or pass --calib < >, or "
+                        f"GFXC_CALIB_DIR to the folder holding {rs['entry']['file']}, or pass --calib <file.npz>, or "
                         f"accept a weak check on random inputs with --allow-random-calib")
                 rs = None
             if rs is None and mode == "real":
@@ -3078,7 +3078,7 @@ LIST_WAIT_FACTOR = 10        # a list predicted above 1/10 of the runtime's wait
 
 
 def list_wait_warnings(problem, plans, bound_s) -> list[str]:
-    """: the board runtime gives up on an engine list after a fixed bound (limits.list_wait_s,
+    """the board runtime gives up on an engine list after a fixed bound (limits.list_wait_s,
     NEMA GFX_NEMA_WAIT_MS) and returns GFX_EHW. Warn when a plan step's predicted engine time (both lists of a
     two-list variant together) comes within LIST_WAIT_FACTOR of it, so a slow but correct list is never cut off."""
     if not bound_s:
@@ -3095,7 +3095,7 @@ def list_wait_warnings(problem, plans, bound_s) -> list[str]:
 
 
 def sim_status_warnings(res: CompileResult) -> list[str]:
-    """: best-effort plans whose accuracy verdict rests on an engine rule that was not
+    """best-effort plans whose accuracy verdict rests on an engine rule that was not
     reproduced on the board (simulator evidence documented / inferred / unmeasured, v.sim['status'] from
     screen_variants, or the plan's simulated sim_status). Exact mode offers only measured rules (legality)."""
     out = []
@@ -4506,7 +4506,7 @@ def build_parser() -> argparse.ArgumentParser:
                     "latency, energy, accuracy) to --out.",
         epilog="examples:\n  gfxc compile zoo/models/a1_w1_mnist_cnn.tflite --board apollo4p --out build/a1\n"
                "  gfxc compile my_model.tflite --board ra8p1 --quality bounded --objective energy "
-               "--calib --out build/m",
+               "--calib my_data.npz --out build/m",
         formatter_class=argparse.RawDescriptionHelpFormatter)
     p = ap
     p.add_argument("model", help="int8 .tflite file or zoo graph name")

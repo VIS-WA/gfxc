@@ -109,7 +109,7 @@ board_model:
                    traversal orders on the rows (6 x 64 B, palette only: rms 1.9 %, next best >= 7 %) and
                    confirmed on (pre-registered predictions, rms 1.8 % excl. const 0x80). k fitted on the 146
                    harness rows with a 64 B aligned palette (224x28 and 224x14 against the profiling rows
-                   A1.s1 / A1.s5): rms 1.9 %, max 4.3 %; held out, the 20 ranking-run LUT steps with aligned palettes
+                   MNIST CNN steps 1 and 5): rms 1.9 %, max 4.3 %; held out, the 20 ranking-run LUT steps with aligned palettes
                    (the runs' own index data): rms 1.5 %, max 3.2 %",
                    note: "replaces lut_activation_factor when the step has LUT input data
                    (pipeline.lut_calibration: the calibration reference run, and each inexact producer variant's output,

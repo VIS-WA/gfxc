@@ -3935,8 +3935,8 @@ def board_model(cm: CostModel) -> BoardModel:
         lo = me.get("p_mem_active_ssram_lower_cpu_busy")
         if lo is not None:                         # (profiling): same state with the CPU running the CIFAR-10 CNN kernels
             mem_active[gm] = float(lo["value"])
-            notes.append(f"p_mem_active[{gm}] = lower 1 MB powered idle, CPU running A2 kernels, GPU off "
-                         f"({mem_active[gm]*1e3:.3f} mW, MR4 busy-loop value "
+            notes.append(f"p_mem_active[{gm}] = lower 1 MB powered idle, CPU running CNN kernels, GPU off "
+                         f"({mem_active[gm]*1e3:.3f} mW, busy-loop value "
                          f"{float(ma['ssram_1mb_powered_cpu_active']['value'])*1e3:.3f} mW)")
         else:
             notes.append(f"p_mem_active[{gm}] = 1 MB powered idle, CPU active ({mem_active[gm]*1e3:.3f} mW; WFI "
@@ -3959,7 +3959,7 @@ def board_model(cm: CostModel) -> BoardModel:
             idle_busy += situ
         notes.append(f"GPU powered idle with the CPU running {idle_busy*1e3:.3f} mW"
                      + (f" (profiling {(idle_busy - situ)*1e3:.3f} + in situ {situ*1e3:.3f})" if situ else "")
-                     + f" (+{idle_int[gm]*1e3:.3f} mW while {gm} is powered; MR4); with the CPU in WFI "
+                     + f" (+{idle_int[gm]*1e3:.3f} mW while {gm} is powered); with the CPU in WFI "
                      f"p_gpu_idle {pick['p_gpu_idle']*1e3:.3f} mW")
     if me.get("cpu_class") and cm.cfg.get("energy") == "measured":      # (ESP32-P4)
         notes.append("per-variant p_cpu_active: measured classes (cpu_class) " + ", ".join(sorted(me["cpu_class"]))

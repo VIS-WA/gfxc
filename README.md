@@ -41,6 +41,7 @@ Optional:
 
 - `--quality bounded` also allows approximate engine steps, as long as accuracy on calibration data stays within 1 point of the CPU-only program. This is where most of the gains are (see below). For the example models gfxc picks the shipped calibration set by itself. For your own model add `--calib <data.npz>`: an array `input` with at least 300 samples, and optionally `label`. Without real data, bounded mode checks accuracy on random inputs only and prints a warning.
 - `--clock <c>` picks another clock of the board (see the table above).
+- `--objective latency,energy,cpu_free` also writes a latency plan. gfxc writes one plan per objective, plus the CPU-only plan. By default it plans for `energy` (least energy per frame) and `cpu_free` (least CPU-busy time per frame, so the CPU is free for other work). `latency` (shortest time per frame) is optional.
 
 `gfxc compile -h` lists all options.
 

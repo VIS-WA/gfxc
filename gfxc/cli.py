@@ -4,7 +4,7 @@
                  [--json]
     gfxc boards [--check]
     gfxc ops
-    gfxc sweep <config.yaml> [--out] [--shard i/n]
+    gfxc sweep <config.yaml> [--out results/x.json] [--shard i/n]
     gfxc compile <model> --board B [--objective O,..] [--quality exact|bounded] --out DIR   (gfxc compile -h)
 """
 from __future__ import annotations

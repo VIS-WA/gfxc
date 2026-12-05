@@ -1,5 +1,5 @@
 // host/main.c - generated host test driver: run one plan on N inputs through the host emulation backend.
-//   ./gfxc_host <plan> < > < > <n>     (n a multiple of A1_W1_MNIST_CNN_BATCH; samples back to back, each the
+//   ./gfxc_host <plan> <in.bin> <out.bin> <n>     (n a multiple of A1_W1_MNIST_CNN_BATCH; samples back to back, each the
 //   packed bytes of all graph inputs, A1_W1_MNIST_CNN_IN_BYTES; outputs likewise, A1_W1_MNIST_CNN_OUT_BYTES per sample)
 #include <stdio.h>
 #include <stdlib.h>
