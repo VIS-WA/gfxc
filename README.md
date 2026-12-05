@@ -45,6 +45,8 @@ Optional:
 
 `gfxc compile -h` lists all options.
 
+[docs/USAGE.md](docs/USAGE.md) walks through the whole process: model and calibration data, compiling, testing on your computer, and adding the generated code to your SDK project.
+
 ## Example models
 
 These are example models that this repository may redistribute. Licences and sources are in [zoo/MODELS.md](zoo/MODELS.md). Replace `apollo4p` with any other board.
@@ -83,7 +85,7 @@ The generated code calls the board runtime in `runtime/`: shared code in `runtim
 | `esp32p4` | ESP-IDF v5.5, ESP-NN 1.5.0 |
 | `stm32n6` | STM32CubeN6 (HAL, CMSIS device), NemaGFX 1.4.17 for STM32N6 from ST, CMSIS-NN 6.0.0 |
 
-To run a plan on your computer, build `host/main.c` with the files in `runtime/host` and CMSIS-NN. [THIRD_PARTY.md](THIRD_PARTY.md) lists the vendor components and their licences.
+[docs/USAGE.md](docs/USAGE.md) lists the files, include folders, defines, linker sections and hooks per board, and the host test build. [THIRD_PARTY.md](THIRD_PARTY.md) lists the vendor components and their licences.
 
 ## Model and data licences
 
